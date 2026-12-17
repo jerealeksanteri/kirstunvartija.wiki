@@ -1,0 +1,95 @@
+# Build and release
+
+## Development
+
+Requirements: Node.js 22 or newer (`engines` in `package.json`; CI uses 24). The desktop app also needs [Rust](https://rustup.rs) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system.
+
+```sh
+npm install
+npm run dev            # web version with hot reload at http://localhost:5173
+npm run desktop:dev    # desktop app with hot reload (starts the dev server itself)
+npm test               # unit tests (see Testing)
+npm run typecheck      # tsc --noEmit
+npm run build          # typecheck + web build into dist/
+npm run desktop:build  # desktop installer for this OS into src-tauri/target/release/bundle/
+npm run help:fixtures  # invented files for the guide's screenshots (see Testing)
+```
+
+- The dev server uses port 5173 with `strictPort`, because the desktop dev window loads exactly `http://localhost:5173` (`devUrl` in `tauri.conf.json`). If another worktree's server already holds the port, run a second one with `npx vite --port 5174 --strictPort` for the browser, but stop the other before `npm run desktop:dev`.
+- The web build (`dist/`) is a static site with relative paths (`base: './'`) and works from any folder or sub-path. It does not work when opened from disk (`file://`), because browsers block ES modules there.
+- The desktop app is the same build inside Tauri; `npm run desktop:build` runs `npm run build` first. See [Architecture](Architecture#tauri-shell-and-platform-differences) for what differs.
+- `marked` and `tsx` are pinned to exact versions in `package.json`; update them on purpose, not by a range.
+
+## Versioning
+
+The version lives in **one place**: `version` in [`package.json`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/package.json). `tauri.conf.json` reads it (`"version": "../package.json"`), `Cargo.toml` has a placeholder `0.0.0`, and the app imports it as `APP_VERSION` and shows it at the top of the user guide ("MobilePay Helper, versio 1.0.0"). A test checks that `APP_VERSION` equals `package.json`.
+
+A suggested convention (semantic versioning): `patch` for fixes, `minor` for new features or a changed file format the app now handles, `major` for changes that need the user to act (for example settings that must be reset).
+
+## Releasing
+
+```sh
+npm version patch        # or minor / major: bumps package.json, commits and tags vX.Y.Z
+git push --follow-tags   # the tag starts the Release workflow
+```
+
+[`release.yml`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/.github/workflows/release.yml) runs on a `v*` tag:
+
+1. **Test** (Ubuntu): `npm ci`, typecheck, tests, and a check that the tag equals `v` + the `package.json` version. A tag made by hand that does not match fails here; always tag with `npm version`.
+2. **Build**, three jobs in parallel (`fail-fast: false`), each with `tauri-apps/tauri-action`:
+   - macOS: a universal app (Apple Silicon and Intel) on the `macos-15-intel` runner, because the arm64 pool is often short of capacity;
+   - Linux on `ubuntu-22.04` (an older glibc, so the AppImage and `.deb` run on more distributions), also `.rpm`;
+   - Windows: `-setup.exe` and `.msi`.
+
+   The jobs upload to one **draft** release named "MobilePay Helper vX.Y.Z", whose Finnish release notes include the download table and the first-launch warnings.
+3. **Publish** (only for tags): once all builds succeed, `gh release edit … --draft=false --latest` makes the release public.
+
+Running the workflow by hand (Actions → Release → Run workflow) builds a draft only, for testing; nothing is published. Delete test drafts afterwards.
+
+### Unsigned builds
+
+The apps are not signed with paid certificates. macOS uses an ad-hoc signature (`"signingIdentity": "-"`), Windows and Linux are unsigned. So the first launch warns, and the release notes, the README and the user guide tell users what to do:
+
+- **macOS:** open once, dismiss the warning, then System Settings → Privacy & Security → Open Anyway. If macOS says the app is damaged: `xattr -cr "/Applications/MobilePay Helper.app"`.
+- **Windows:** in SmartScreen, More info → Run anyway.
+- **Linux:** make the AppImage executable (`chmod +x`), or install the `.deb` / `.rpm`.
+
+If these texts change, change them in all three places.
+
+## Publishing the wiki
+
+The wiki's source is [`docs/wiki/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/docs/wiki) in the repository; the GitHub wiki is only its published copy. Page names are the file names (`File-Formats.md` becomes the page File-Formats), `Home.md` is the front page and `_Sidebar.md` the sidebar. Edits made in the browser are overwritten by the next publish.
+
+The workflow `.github/workflows/wiki.yml` publishes it:
+
+- **Triggers:** a push to `main` that changes `docs/wiki/**` (or the publishing script or the workflow itself), and a manual run (`workflow_dispatch`).
+- **Permissions:** `contents: write`; one run at a time (concurrency group `wiki`).
+- **Steps:**
+  1. Check out the repository and clone the wiki repository `<repo>.wiki.git` with the token below.
+  2. Copy `docs/wiki/` over it with `rsync --delete`, keeping the wiki's `.git`. Pages that no longer exist in the source are deleted.
+  3. Remove `.md` from relative page links with `scripts/wiki-links.sh`: `](Settings)` becomes `](Settings)` and `](Settings#defaults)` becomes `](Settings#defaults)`. Absolute `http(s)://` links, `images/…` and `mailto:` are left alone. This is why the source links pages as `Page-Name.md`: the links then work both when browsing `docs/wiki/` in the repository and in the wiki.
+  4. If anything changed, commit as `github-actions[bot]` with the message `Publish wiki from <commit sha>` and push. If nothing changed, nothing is committed.
+
+The workflow uses no third-party actions for publishing. The wiki was initialised once by hand (GitHub needs a first page before `<repo>.wiki.git` exists).
+
+After the first publish, or after a change to the publishing, check the wiki: the warning on Home, the sidebar, links between pages including anchors, links to the source code, and images.
+
+### The token and the `WIKI_TOKEN` fallback
+
+The workflow pushes with `${{ secrets.WIKI_TOKEN || github.token }}`: the secret if it exists, otherwise the workflow's own `GITHUB_TOKEN` with `contents: write`. Whether `GITHUB_TOKEN` may push to the wiki repository is checked on the first publish. If the push is refused (an authentication or 403 error in the push step), create the secret:
+
+1. On GitHub, open your account's Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.
+2. Name it (for example "mobilepay-helper wiki"), choose an expiry, and set the resource owner to the repository's owner.
+3. Repository access: Only select repositories → `mobilepay-helper`.
+4. Permissions → Repository permissions → Contents: Read and write. Nothing else is needed.
+5. Generate the token and copy it.
+6. In the repository: Settings → Secrets and variables → Actions → New repository secret, name `WIKI_TOKEN`, paste the token.
+7. Re-run the workflow: Actions → the wiki workflow → Run workflow.
+
+If the push is still refused with a fine-grained token, create a classic token (Personal access tokens → Tokens (classic)) with the `repo` scope instead and save it under the same name.
+
+The token expires; note the date, and renew the secret before it does. When it has expired, publishing fails until a new token is saved under the same name.
+
+## Continuous integration
+
+[`ci.yml`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/.github/workflows/ci.yml) runs `npm ci`, typecheck, tests and the web build on every push to `main` and every pull request, with read-only permissions. A newer run for the same branch cancels the older one.
