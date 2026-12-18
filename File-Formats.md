@@ -1,6 +1,6 @@
 # File formats
 
-Bookkeeper's Helper reads two kinds of CSV file: the [OP](Glossary#op) account statement ([tiliote](Glossary#tiliote)) and the MobilePay settlement report. Neither vendor publishes a byte-level specification of these exports, so this page combines the vendors' documentation (linked under [Sources](#sources)) with what was observed in real exports. **No real data is committed**: every example below is invented, with sales points 12345, 23456 and 34567 and the test IBAN.
+Bookkeeper's Helper reads two kinds of CSV file: the [OP](Glossary#op) account statement ([tiliote](Glossary#tiliote)) and the MobilePay settlement report. The Taxman reads the same two, plus an MS Forms registration export ([below](#ms-forms-registration-export)). Neither vendor publishes a byte-level specification of these exports, so this page combines the vendors' documentation (linked under [Sources](#sources)) with what was observed in real exports. **No real data is committed**: every example below is invented, with sales points 12345, 23456 and 34567 and the test IBAN.
 
 Every column name on this page is a setting (see [Settings](Settings)). The names below are the defaults.
 
@@ -37,13 +37,13 @@ Observed in real exports (no data committed): OP's online bank exports the accou
 | `Määrä EUROA` | `+133,60` | The amount; explicit sign, decimal comma, sometimes one decimal (`+0,9`) |
 | `Laji` | `710` | Recognising the file only (a numeric transaction code) |
 | `Selitys` | `VIITESIIRTO` | Recognising MobilePay rows |
-| `Saaja/Maksaja` | `VIPPS MOBILEPAY AS,` | Recognising MobilePay rows (note the observed trailing comma) |
+| `Saaja/Maksaja` | `VIPPS MOBILEPAY AS,` | Recognising MobilePay rows (note the observed trailing comma); The Taxman: the payer's name |
 | `Saajan tilinumero ja pankin BIC` | (blank or a space for payouts) | Recognising the file only |
-| `Viite` | `2000 12345 001DD MMYYC` | The [tilitysviite](Glossary#tilitysviite) of a payout, see below |
-| `Viesti` | Bank transfer details | Recognising the file only |
-| `Arkistointitunnus` | The bank's archive id | Recognising the file only |
+| `Viite` | `2000 12345 001DD MMYYC` | The [tilitysviite](Glossary#tilitysviite) of a payout, see below; The Taxman: a [vakioviite](Glossary#vakioviite) in an incoming transfer |
+| `Viesti` | Bank transfer details | Recognising the file only; The Taxman: the transfer's message |
+| `Arkistointitunnus` | The bank's archive id | Recognising the file only; The Taxman: the payment id |
 
-All ten columns must be present for the file to count as a statement; only five are read per row.
+All ten columns must be present for the file to count as a statement; Bookkeeper's Helper reads five per row, and The Taxman three more for incoming payments ([Payment tracking](Payment-Tracking#reading-the-payment-files)).
 
 - **Encoding:** not verified; the design spec records it as unconfirmed. The code tries UTF-8 and falls back to Windows-1252, and the cleaned statement keeps the original bytes either way.
 - **Line endings and the final newline:** whatever the file has. The cleaned statement keeps them byte for byte.
@@ -75,17 +75,17 @@ The report is downloaded from the Vipps MobilePay business portal (Reports). The
 | `Palkkio` | Fee | **Never** (see [palkkio](Glossary#palkkio)) |
 | `Nettosumma` | Net amount | **Never** |
 | `Valuutta` | Currency | No |
-| `Asiakkaan nimi` | Customer name | **Never** read; copied only as raw bytes into the voucher attachment |
+| `Asiakkaan nimi` | Customer name | Bookkeeper's Helper: **never** read, copied only as raw bytes into the voucher attachment. The Taxman: the payer's name (column name is a Taxman setting) |
 | `Asiakkaan puhelinnumero` | Customer phone number (masked) | **Never** read; as above |
 | `Viesti` | Message | Yes: the payer's message, which holds the [vakioviite](Glossary#vakioviite) |
 | `Kategoria` | Category | No |
-| `PSP-viite` | PSP reference | No |
+| `PSP-viite` | PSP reference | Bookkeeper's Helper: no. The Taxman: the payment id (column name is a Taxman setting) |
 | `Tilaustunnus/Viite` | Order ID/Reference | Yes: the tilitysviite on the payout row |
 | `Maksunumero` | Payout number | No |
 | `Maksutili` | Payout bank account | No |
 | `Suunniteltu maksupäivä` | Scheduled payout date | Read into the model, not used in any rule |
 
-- **`Viesti` exists only** when the report is downloaded with [Henkilökohtaiset tiedot](Glossary#henkilökohtaiset-tiedot) selected. Without it the file is still recognised as a report and then rejected with a message that says how to download it again.
+- **`Viesti` exists only** when the report is downloaded with [Henkilökohtaiset tiedot](Glossary#henkilökohtaiset-tiedot) selected. Without it the file is still recognised as a report and then rejected with a message that says how to download it again. The same holds for `Asiakkaan nimi`, which The Taxman needs. `PSP-viite` was observed in the report's header; its uniqueness per payment is taken from the Vipps MobilePay Report API documentation (see [Payment tracking](Payment-Tracking#payment-ids-and-duplicates)) and still has to be confirmed from a real report at structure level.
 - **Encoding:** UTF-8, possibly with a BOM; both are handled.
 - **Delimiter:** `,`. **Decimal separator:** `.` (`-133.60`). **Quoting:** fields may be quoted, and a quoted field can contain commas, doubled quotes (`""`) and line breaks (RFC 4180). A free-text `Viesti` can contain all of them.
 - **Dates:** `Kirjauspäivä` and `Suunniteltu maksupäivä` are `yyyy-mm-dd`.
@@ -138,6 +138,32 @@ Vipps MobilePay has announced that **from 12 January 2027** the CSV and Excel se
 - in `Maksuratkaisu`, "MobilePay-lyhytnumero", "Mukautettu summa" and "Tuotekori" become "Vipps-numero", and "Vipps/Mobilepay and cards" becomes "Vipps and cards".
 
 The app does not read `Maksuratkaisu`, but it needs the short number column. With the current default, a report downloaded after the change is listed as an unknown file whose missing column is `MSN/MobilePay-lyhytnumero`. See [When formats change](When-Formats-Change#example-the-short-number-column-renamed-in-january-2027).
+
+## MS Forms registration export
+
+The Taxman reads one registration export per event: the responses of the event's MS Forms form, downloaded as an Excel workbook (`.xlsx`) or saved as CSV. Forms does not document the export's layout; this section describes what the reader assumes. The real Finnish headers are still to be checked at structure level ([When formats change](When-Formats-Change#step-2-inspect-the-new-file-without-personal-data)); the mapping only suggests roles, and the user chooses them anyway, so a small difference breaks nothing.
+
+| Column (as assumed) | Typical content | Suggested role |
+|---|---|---|
+| `Tunnus` / `ID` | The response number | `id` |
+| `Aloitusaika`, `Valmistumisaika` / `Start time`, `Completion time` | Excel serial numbers (not converted) | `ignore` |
+| `Sähköposti` / `Email` | The signed-in user's e-mail, or `anonymous` | `email` (login column) |
+| `Nimi` / `Name` | The signed-in user's name | `name1` (login column) |
+| `Viimeksi muokattu` / `Last modified` | A date | `ignore` |
+| The form's own questions | Names, e-mail, membership, "payer, if different", … | By header, see [Payment tracking](Payment-Tracking#column-mapping) |
+
+- **XLSX:** only the first sheet is read, every cell as text; the details are on [Payment tracking](Payment-Tracking#registration-files-and-the-xlsx-reader). The old binary `.xls` format is not supported.
+- **CSV:** read with the same `readCsv` as the other files (UTF-8 or Windows-1252, `;` or `,`).
+- **Header:** the first row. Names are trimmed; a repeated name gets a suffix (`Nimi (2)`). Blank rows are dropped.
+- **Content:** the export holds personal data (names, e-mails, answers). It is never stored; only the headers and the chosen roles (and, per event, the price answer options with their amounts) are kept.
+
+An invented example as CSV (the time columns are left out here, because their serial numbers would look like sales point numbers to the docs test):
+
+```
+Tunnus;Sähköposti;Nimi;Jäsenyys
+1;matti.meikalainen@example.com;Matti Meikäläinen;Jäsen (15 €)
+2;testi.asiakas@example.com;Testi Asiakas;Ei-jäsen (20 €)
+```
 
 ## Kitsas
 

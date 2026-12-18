@@ -10,6 +10,7 @@
 - [Recognition rules](Recognition-Rules)
 - [Settlements and reconciliation](Settlements-and-Reconciliation)
 - [Download gate](Download-Gate)
+- [Payment tracking](Payment-Tracking)
 - [Byte-exact outputs](Byte-Exact-Outputs)
 - [Settings](Settings)
 

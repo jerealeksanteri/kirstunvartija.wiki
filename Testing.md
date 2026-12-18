@@ -35,12 +35,31 @@ The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksan
 | `index.test.ts` | File kind detection; a whole month end to end; duplicates; a second statement; unknown files; missing-column lists; the outgoing Vipps payment kept; every gate condition ([Download gate](Download-Gate#tests)); a statement without MobilePay rows; notices; a multi-month statement; attachments per sales point, their sums, the cross-year case, index alignment, none while the gate is closed, the format error |
 | `fixtures.test.ts` | The fixture builders themselves: a consistent ledger, the reference, carrying a non-positive saldo, Windows-1252 with CRLF, omitted columns and newest-first |
 
+### The Taxman (`src/domain/taxman/`)
+
+| File | Covers |
+|---|---|
+| `events.test.ts` | Grouping links by reference (normalised), prices in cents, the name rule and its fallback, `linkUrl` only with one price, links without a reference or due date, selectability against today, the checked status, the order, the download range |
+| `payments.test.ts` | Incoming [OP](Glossary#op) payments with payer, message and archive id; outgoing rows and payouts skipped; record index = parsed row; `op#` and `mp#` ids; several statements; de-duplication; MobilePay sales and refunds, skipped and unknown types; the missing customer name column; unknown and unreadable files with Bookkeeper's Helper's messages; the coverage note; the sort order; `fnv1a` |
+| `xlsx.test.ts` | Shared and inline strings, rich text without phonetic runs, entities and `_xHHHH_` escapes, cells by reference and padding, formula strings, booleans and numbers, the first sheet through the relationships, empty rows, duplicate headers, namespace prefixes, non-zip and broken files |
+| `registrations.test.ts` | Joined and separate name sources, payer names, registrant ids and duplicate e-mails, the empty-name warning, added-up price columns, an unmapped (blank) answer never 0 € and a typed 0 €, readiness and the price confirmation, a Windows-1252 CSV read like the XLSX, duplicate CSV headers, unreadable files |
+| `mapping.test.ts` | Role suggestions from Finnish and English headers, login columns, the anonymous note, price column and price suggestions (never for a blank answer or 0 €), a single price, unconfirmed fresh suggestions, `completeMapping` and the confirmation, typed amounts not confirming (R21), role changes, `pricesComplete`, templates chosen by headers and never holding prices, the column preview |
+| `names.test.ts`, `references.test.ts` | Word sets (case, accents, digits, hyphens, duplicates); the certain, likely, weak and none tiers, a one-word name never certain; references inside text, not inside longer numbers, several found |
+| `match.test.ts` | The amount statuses; stage 1 (automatic only for a certain, unique pair with the own reference, ties, the amount rule, covered registrants); stage 2 (windows, OP price multiples, the unmatched list, other sales points); cross-assignment; decisions (assign, reject, resolve, undo, stale decisions, the smaller reference winning, a rejection preventing automatic assignment, the rejected list, conflicting decisions); totals, including the multi-reference and resolved payments beside received; several references; the same result in any input order |
+| `messages.test.ts` | The BCC line, the tab-separated list, registrants without e-mail, event and person message values |
+| `store.test.ts` | Adding, replacing and removing decisions; clearing one event; pruning unknown references; storing only price values with an amount, the confirmation and the suggested values; tolerant parsing, including legacy mappings and their automatic blank 0 €; the JSON round trip |
+| `settings.test.ts` | The defaults and the bilingual templates, tolerant parsing, the effective sales point and its notice (a never-chosen one is not a replacement), validation |
+| `index.test.ts` | `runTaxman` end to end: a whole event, without OP, without MobilePay, without any file, unknown files, events that are not ready, unselected events, stored decisions |
+
+All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/fixtures.ts) (see [Fixtures](#fixtures)) and invented names only.
+
 ### The rest
 
 | File | Covers |
 |---|---|
 | `src/domain/amount.test.ts`, `reference.test.ts`, `iban.test.ts`, `payment.test.ts`, `template.test.ts`, `instructions.test.ts`, `format.test.ts` | The Link Generator: amounts, the 7-3-1 reference check digit, IBAN and BIC, the payment URL, the instruction template engine, the default instructions, formatting |
-| `src/domain/settings.test.ts` | Settings validation; the settings file round trip, version 2 with bookkeeping, version 1 getting the defaults, files of the predecessor app, rejecting non-settings |
+| `src/domain/saved-link.test.ts` | Saved links: migrating old links (`id`, `start`, `status`), the start date check, re-saving keeping the id and status, `setStatus` |
+| `src/domain/settings.test.ts` | Settings validation; the settings file round trip, version 3 with The Taxman, version 2 and version 1 getting the defaults, files of the predecessor app, rejecting non-settings, no decisions in the file |
 | `src/routing.test.ts` | Hash → route, including `#/ohje/<id>` |
 | `src/ui/help/render.test.ts` | GitHub-compatible heading slugs; link, image and blockquote rendering; the table of contents; `APP_VERSION` equals `package.json` |
 | `src/docs.test.ts` | The documentation, see below |
@@ -73,17 +92,27 @@ The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksan
 - `ledger(salesPoint, days, { name, payoutEvery })`: a consistent ledger: each day's sales, refunds and extra rows, one fee row per day (30 cents per sale), and a payout after every `payoutEvery` days when the balance is positive (otherwise after the next day that ends positive). Every row has a correct `Saldo`. The customer is always "Testi Asiakas".
 - `mobilePayRef(salesPoint, isoDate)`: the default reference in its report form and its grouped bank form (with a fixed check digit, since nothing validates it).
 
+[`src/domain/taxman/fixtures.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/fixtures.ts) adds The Taxman's builders:
+
+- `formsXlsx(header, rows, { inlineStrings, richText, numbers, emptyTrailingRows, sheetPath })`: a Forms-like XLSX built with fflate's `zipSync` (shared or inline strings, rich text with a phonetic run, numeric cells, a sheet at another path);
+- `formsCsv(header, rows, { encoding, delimiter })`: the same as CSV, UTF-8 or Windows-1252;
+- `taxOpCsv(rows)`: an OP statement like `opCsv`, but the caller sets the archive id;
+- `registrant`, `payment` and `taxEvent`: domain objects with sensible defaults (event 1834 "Pikkujoulut", 15,00 €).
+
+MobilePay reports for The Taxman are built with `mpCsv`, which already takes a customer name and a PSP reference.
+
 Use only the sales points 12345, 23456 and 34567 in tests and fixtures.
 
 ## Help fixtures and the guide's screenshots
 
 The screenshots in [`public/ohje/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/public/ohje) are made from invented files, so they can be retaken whenever the UI changes.
 
-`npm run help:fixtures -- [out-dir]` runs [`scripts/help-fixtures.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/scripts/help-fixtures.ts) with `tsx` and writes three files to `out-dir` (default `./help-fixtures/`, which is git-ignored; never commit it):
+`npm run help:fixtures -- [out-dir]` runs [`scripts/help-fixtures.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/scripts/help-fixtures.ts) with `tsx` and writes these files to `out-dir` (default `./help-fixtures/`, which is git-ignored; never commit it):
 
 - `tiliote.csv`: a December 2026 statement with the payouts of three sales points (12345 Tapahtumat and 23456 Kioski weekly, 34567 Jäsenmaksut every two weeks) and a few ordinary rows;
 - `mobilepay-raportti.csv`: one combined report starting eight days before December, so December's first settlements are complete;
-- `mobilepay-raportti-kesken.csv`: the same, but sales point 12345 starts on 4 December, so its first December settlement is incomplete and the download is blocked.
+- `mobilepay-raportti-kesken.csv`: the same, but sales point 12345 starts on 4 December, so its first December settlement is incomplete and the download is blocked;
+- for The Taxman, two invented events, 1834 "Pikkujoulut" (15,00 € / 20,00 €) and 1847 "Sitsit" (12,00 €): `taxman-mobilepay.csv` (the event payments of 12345 Tapahtumat), `taxman-tiliote.csv` (two transfers), `ilmoittautumiset-pikkujoulut.xlsx` and `ilmoittautumiset-sitsit.xlsx` (Forms-like exports), and `taxman-linkit.json` (the saved links to put into `localStorage`, see below).
 
 The script is not covered by `npm run typecheck` (`tsconfig.json` includes only `src`); `tsx` strips its types without checking them.
 
@@ -92,7 +121,8 @@ To retake the screenshots:
 1. Run `npm run help:fixtures` and `npm run dev`.
 2. In a clean browser profile (empty `localStorage`), complete the first-launch setup with: name "Esimerkkiyhdistys ry", IBAN `FI21 1234 5600 0007 85`, sales points 12345 "Tapahtumat", 23456 "Kioski" and 34567 "Jäsenmaksut". Choose the light theme.
 3. Use a 1280 px wide viewport and take the screenshots the guide uses: `aloitusvalikko.png` (start menu), `asetukset.png` (settings), `link-generator.png`, `kirjanpito-tiedostot.png` (after dropping `tiliote.csv` and `mobilepay-raportti.csv`), `kirjanpito-yhteenveto.png` (summary), `kirjanpito-myyntipaikka.png` (a sales point card), and `kirjanpito-estetty.png` (with `mobilepay-raportti-kesken.csv` instead).
-4. Keep each PNG at most 1280 px wide and ideally under 200 KB. Crop by sizing the viewport to the area you want: `sips -c` crops around the centre and ignores `--cropOffset`. `sips -Z 1280 <file>` scales down.
-5. Look at every image before committing: the tests check the Markdown for real-looking numbers, not the pixels.
+4. For The Taxman, put the saved links into storage before opening `#/perinta`: in the browser console (or with the Playwright `browser_evaluate` tool) run `localStorage.setItem('mph-saved-links-v1', <contents of taxman-linkit.json>)` and reload. The script dates the events relative to the day it runs, so both due dates have passed. A link's `amount` must be a number (euros); a string makes the link silently dropped. Then select both events, drop `taxman-mobilepay.csv` and `taxman-tiliote.csv`, and drop each event's XLSX on its own target. Take `taxman-valinta.png` (the event list and the download range) and `taxman-mappays.png` (the Pikkujoulut mapping with the suggested prices, their "ehdotus" badges, "Vahvista summat" and the preview, before confirming). Then select **Vahvista summat** for Pikkujoulut (a two-price event is not checked before that) and take `taxman-tulokset.png` (the Pikkujoulut result card). Clear `mph-taxman-v1` first if an earlier session left decisions or mappings.
+5. Keep each PNG at most 1280 px wide and ideally under 200 KB. Crop by sizing the viewport to the area you want: `sips -c` crops around the centre and ignores `--cropOffset`. `sips -Z 1280 <file>` scales down.
+6. Look at every image before committing: the tests check the Markdown for real-looking numbers, not the pixels.
 
-**Playwright caveat.** If you drive the browser with the Playwright MCP server (as the current screenshots were made), it writes files only inside its allowed roots, which need not include your working copy or worktree; the screenshots landed in a `.playwright-mcp/` folder elsewhere. Save them there and copy them into `public/ohje/`. `.playwright-mcp/` is git-ignored; do not commit it, and delete stray copies afterwards.
+**Playwright caveat.** If you drive the browser with the Playwright MCP server (as the current screenshots were made), it writes files only inside its allowed roots, which need not include your working copy or worktree; the screenshots landed in a `.playwright-mcp/` folder elsewhere. Save them there and copy them into `public/ohje/`. Alternatively, `browser_run_code_unsafe` with `page.screenshot({ path, clip })` writes to an absolute path (for example a scratch folder outside the repository) and can clip one card or panel of a long page. `.playwright-mcp/` is git-ignored; do not commit it, and delete stray copies afterwards.

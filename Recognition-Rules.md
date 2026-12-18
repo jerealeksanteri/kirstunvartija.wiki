@@ -108,3 +108,13 @@ In blocking messages the sales point is written as `Name (12345)` when a name is
 A sale ([Toteutunut](Glossary#toteutunut) row) counts as paid with a [vakioviite](Glossary#vakioviite) when its whole `Viesti`, with all whitespace removed, is a valid Finnish reference number: 4–20 digits whose last digit is the 7-3-1 check digit of the others (`isReference` in [`reference.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/reference.ts), the same check the Link Generator uses). So `1834` and `18 34` count; `Viite 1834`, `1834 pikkujoulut` and `1835` (wrong check digit) do not, and fall under "Myynti ilman viitettä". The Link Generator puts the bare reference in the payment link's comment and can lock it, which is why this strict rule works for payments made through its links.
 
 How the split is used is on [Settlements and reconciliation](Settlements-and-Reconciliation#reference-split).
+
+## The Taxman's rules compared
+
+The Taxman reuses the file detection and parsers above, so a file is recognised (or rejected) the same way in both tools. Its own rules differ in three places; the details are on [Payment tracking](Payment-Tracking):
+
+- **A reference may be surrounded by text.** `findReferences` finds a known reference inside a longer message (`1834 Matti Meikäläinen`, `Pikkujoulut 18 34`), and also in an OP transfer's `Viite` and `Viesti`. In exchange, only the references of saved links count, never an arbitrary number with a valid check digit. A message with two known references belongs to no single event.
+- **Which statement rows are payments.** Only incoming rows of kind `other`: the payout and suspect rows above are left out.
+- **Which report rows are payments.** Only the sale and refund types; fees, payouts and the other known types are skipped, and unknown types are counted but not matched.
+
+So for the same reference The Taxman can count more MobilePay sales than Bookkeeper's Helper's reference split does; the difference is in the bookkeeping's "Myynti ilman viitettä" line. Using the looser rule in Bookkeeper's Helper too is listed as [future work](Payment-Tracking#future-work).

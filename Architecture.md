@@ -5,8 +5,8 @@ MobilePay Helper is a single-page TypeScript app built with Vite. The same build
 ## Directory structure
 
 ```
-index.html                  All static markup: top bar, the five <main> views, the icon sprite
-package.json                Version (single source), scripts, exact-pinned marked and tsx
+index.html                  All static markup: top bar, the six <main> views, the icon sprite
+package.json                Version (single source), scripts, exact-pinned marked, fflate and tsx
 vite.config.ts              Relative base './', dev port 5173, Vitest config (node environment)
 LICENSE                     MIT
 docs/
@@ -14,7 +14,7 @@ docs/
   wiki/                     This wiki (published to the GitHub wiki)
   superpowers/specs/        Design specs (Finnish); plans/ holds the implementation plans
 public/ohje/                Screenshots used by the guide (invented data only)
-scripts/help-fixtures.ts    Writes an invented month of files for the guide's screenshots
+scripts/help-fixtures.ts    Writes invented files for the guide's screenshots
 src/
   main.ts                   Entry point: state, routing, wiring of the Link Generator
   routing.ts                Hash → route
@@ -22,6 +22,7 @@ src/
   docs.test.ts              Keeps the guide and the wiki honest (see Testing)
   domain/                   Pure logic, no DOM; everything is unit-tested
     amount.ts, reference.ts, iban.ts, payment.ts, template.ts, instructions.ts, format.ts, accents.ts
+    saved-link.ts           Saved links: id, start date, status, migration
     settings.ts             Settings model, validation, settings file (import/export)
     bookkeeping/            Bookkeeper's Helper logic
       csv.ts                Bytes → records with byte ranges (RFC 4180, UTF-8 / Windows-1252)
@@ -35,12 +36,26 @@ src/
       attachment.ts         The voucher attachment's bytes
       index.ts              runBookkeeping: the orchestrator and the download gate
       fixtures.ts           Test data builders (invented data only)
+    taxman/                 The Taxman logic (see Payment-Tracking)
+      events.ts             Saved links → events, selectability, download range
+      payments.ts, hash.ts  OP and MobilePay files → payments, ids, de-duplication
+      xlsx.ts               A small XLSX reader on fflate
+      registrations.ts      Forms table + mapping → registrants
+      mapping.ts            Role and price suggestions, templates
+      names.ts, references.ts  Name word sets and tiers; references in free text
+      match.ts              Decisions, stage 1, cross-assignment, stage 2, amounts, totals
+      messages.ts           Reminder and collection texts, BCC line, tab-separated list
+      store.ts              The stored state (decisions, mappings), pure
+      settings.ts           The Taxman settings, defaults, parsing, validation
+      index.ts              runTaxman: the orchestrator
+      fixtures.ts           Forms XLSX/CSV and OP builders (invented data only)
   services/                 Browser and desktop APIs behind small wrappers
     platform.ts             Browser vs desktop: saving files, opening links
-    storage.ts              localStorage: settings, saved links, light/dark mode
+    storage.ts              localStorage: settings, saved links, light/dark mode, The Taxman's state
     clipboard.ts, qr.ts, files.ts
   ui/                       One module per part of the page
     bookkeeping/            view.ts (intake, summary, download), results.ts, cards.ts
+    taxman/                 view.ts (events, range, intake), mapping.ts, results.ts (cards, decisions), copy.ts
     help/                   render.ts (Markdown → HTML, heading slugs), view.ts
     settings-view.ts, payment-form.ts, summary.ts, instructions.ts, saved-list.ts, appearance.ts, toast.ts, dom.ts
   styles/                   tokens.css (all colours), base, layout, components, print
@@ -100,6 +115,12 @@ File contents and results exist only in the view's closure. [`main.ts`](https://
 
 The report's customer name and phone columns are never read into `ReportRow`; they exist only as raw bytes, which the voucher attachment copies.
 
+## The Taxman
+
+The Taxman follows the same pattern: [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/taxman/view.ts) keeps the dropped files, the registration tables and the selected events in its closure and calls `runTaxman` in [`domain/taxman/index.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/index.ts) on every change. `main.ts` calls `taxmanView.close()` on every route change except to The Taxman and to the guide; "Tyhjennä" drops the files but keeps the selection.
+
+Unlike Bookkeeper's Helper, The Taxman persists something: the manual decisions (which contain registrants' e-mails or names) and the per-event column mappings, in `localStorage` under `mph-taxman-v1`, until the event is marked checked. They never go into the settings file. It also reads the report's customer name, from its own column setting, into its own payment model; Bookkeeper's Helper's `ReportRow` stays without it. The data flow, the matching rules and the storage lifecycle are on [Payment tracking](Payment-Tracking).
+
 ## Routing
 
 [`routing.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/routing.ts) maps the URL hash to a route; [`main.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/main.ts) shows exactly one `<main>` per route.
@@ -109,6 +130,7 @@ The report's customer name and phone columns are never read into `ReportRow`; th
 | `#/` (and anything unknown) | Start menu | `menu-view` |
 | `#/linkit` | Link Generator | `main` |
 | `#/kirjanpito` | Bookkeeper's Helper | `bookkeeping-view` |
+| `#/perinta` | The Taxman | `taxman-view` |
 | `#/asetukset` | Settings | `settings-view` |
 | `#/asetukset/pohja` | Settings, with the instruction template opened | `settings-view` |
 | `#/ohje` | User guide | `help-view` |

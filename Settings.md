@@ -1,8 +1,8 @@
 # Settings
 
-Settings are entered on first launch and edited at `#/asetukset`. They hold the association's details, the sales points, the accent colour, the payment instruction template and the bookkeeping rules. This page concentrates on the bookkeeping part, which Bookkeeper's Helper depends on.
+Settings are entered on first launch and edited at `#/asetukset`. They hold the association's details, the sales points, the accent colour, the payment instruction template, the bookkeeping rules and The Taxman's settings. This page concentrates on the bookkeeping part, which Bookkeeper's Helper depends on, and The Taxman's part.
 
-Code: [`domain/settings.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/settings.ts) (the whole model, the settings file), [`domain/bookkeeping/settings.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/settings.ts) (bookkeeping defaults, validation, parsing), [`ui/settings-view.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/settings-view.ts) (the form), [`services/storage.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/services/storage.ts) and [`config.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/config.ts) (storage).
+Code: [`domain/settings.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/settings.ts) (the whole model, the settings file), [`domain/bookkeeping/settings.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/settings.ts) (bookkeeping defaults, validation, parsing), [`domain/taxman/settings.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/settings.ts) (The Taxman's defaults, validation, parsing), [`ui/settings-view.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/settings-view.ts) (the form), [`services/storage.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/services/storage.ts) and [`config.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/config.ts) (storage).
 
 ## The bookkeeping section
 
@@ -77,6 +77,30 @@ Two consequences for maintainers:
 - **Changing a default in the code does not change anyone's stored settings.** Stored values win over defaults. After a format change, users must edit the field or press "Palauta oletukset" and save. Say so in the release notes and the guide.
 - **Stored settings that no longer validate** (for example a pattern edited by hand into something invalid) make `loadSettings` return `null`, and the app opens the first-launch setup. This cannot happen through the form, which validates before saving.
 
+## The Taxman section
+
+The section "The Taxman" is a second collapsed panel, after "Kirjanpito", and is not part of the first-launch setup. Its fields (`TaxmanSettings`):
+
+| Field | Form label | Default |
+|---|---|---|
+| `salesPoint` | `Tapahtumamyynnin myyntipaikka` (a select over the sales points) | The first sales point whose label contains `tapahtum` (case-insensitively), else the first one |
+| `customerNameColumn` | `MobilePayn sarake: asiakkaan nimi` | `Asiakkaan nimi` |
+| `paymentIdColumn` | `MobilePayn sarake: maksun tunniste` | `PSP-viite` |
+| `reminderTemplate` | `Muistutuspohja` | `null` = `DEFAULT_REMINDER` (Finnish and English) |
+| `collectionTemplate` | `Perintäpohja` | `null` = `DEFAULT_COLLECTION` (Finnish and English) |
+| `mappingTemplates` | `Mäppäyspohjat` (a list with "Poista"; empty: `Ei tallennettuja pohjia.`) | `[]` |
+
+- The two column names are The Taxman's own and deliberately not in `mpColumns`: `detectKind` requires every `mpColumns` name, so adding them there would make a report without them unknown in Bookkeeper's Helper too.
+- The template editors offer chips for the message keys (`{tapahtuma}`, `{summa}`, `{erapaiva}`, `{viite}`, `{nimi}`, `{linkki}`, `{saaja}`, `{tilinumero}`, `{bic}`) and list issues from `findTemplateIssues(t, MESSAGE_KEYS, false)`: an unknown key gives `Tuntematon kenttä …`, a missing payment link is not an issue. What the keys mean is on [Payment tracking](Payment-Tracking#copy-outputs).
+- A mapping template holds a name and roles by header, never prices or answers, so it can travel in the settings file. Templates are added from The Taxman ("Tallenna pohjaksi", toast `Pohja tallennettu.`); `main.ts` validates and stores the settings with the new template, or shows `Pohjaa ei voitu tallentaa.`
+- "Palauta oletukset" resets the sales point, the column names and the templates (`Oletukset palautettu – tallenna, jos haluat pitää ne.`) and keeps the mapping templates.
+
+**Validation** (`validateTaxman`): each column name must not be blank (`Anna sarakkeen nimi.`, keyed `tx:customerNameColumn` and `tx:paymentIdColumn`). A template that is blank or equal to its default is stored as `null`, so a changed default reaches everyone who never edited it.
+
+**A missing sales point.** `effectiveSalesPoint` uses the stored number when it is still among the sales points, otherwise the default. A stored `''` means "never chosen" (first launch) and is not a replacement. When a stored number was replaced (deleted from the list, or a settings file from elsewhere was imported), `salesPointNotice` gives `Tapahtumamyynnin myyntipaikkaa ei enää löydy myyntipaikoista, joten tilalle on valittu <nimi> (<numero>). Tarkista valinta ja tallenna.`; without any sales point it gives `Lisää myyntipaikka, niin The Taxman tietää, mistä tapahtumamaksut tulevat.` The form shows the notice under the select, re-evaluates it whenever the sales point rows change (so deleting the chosen one shows it before saving), and opens the collapsed panel when the notice shows on opening the settings (not during first-launch setup, which already requires a sales point). The stored value is kept until the user saves, so a replacement never disappears unnoticed; saving writes the effective value.
+
+**Parsing** (`parseTaxman`) is tolerant field by field like `parseBookkeeping`: a missing `taxman` object gives the defaults, an unknown stored sales point is kept as it is, malformed mapping templates or roles are dropped.
+
 ## The rest of the settings
 
 For completeness (`validateSettings` in `domain/settings.ts`):
@@ -95,21 +119,21 @@ Fully blank sales point rows are ignored. The sales points matter to Bookkeeper'
 
 ## Settings file
 
-"Vie asetukset" (export) saves the validated settings as `mobilepay-asetukset-<slug of the association name>.json`; "Tuo asetukset" (import) reads such a file into the form, which the user then checks and saves (`Asetukset tuotu – tarkista ja tallenna.`). The file is how settings move to the next treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)) or another computer. Saved links and the light/dark choice are not in it.
+"Vie asetukset" (export) saves the validated settings as `mobilepay-asetukset-<slug of the association name>.json`; "Tuo asetukset" (import) reads such a file into the form, which the user then checks and saves (`Asetukset tuotu – tarkista ja tallenna.`). The file is how settings move to the next treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)) or another computer. Saved links, The Taxman's decisions and per-event mappings, and the light/dark choice are not in it.
 
-`toSettingsFile` writes version 2:
+`toSettingsFile` writes version 3:
 
 - `app`: `"mobilepay-helper"`;
-- `version`: `2`;
-- `organisation`, `accent`, `template` and `bookkeeping` as stored;
+- `version`: `3`;
+- `organisation`, `accent`, `template`, `bookkeeping` and `taxman` as stored;
 - `salesPoints` as `{ label, number }` pairs (the internal ids are dropped).
 
-An example with invented data and the default bookkeeping settings:
+An example with invented data, the default bookkeeping settings and one mapping template:
 
 ```json
 {
   "app": "mobilepay-helper",
-  "version": 2,
+  "version": 3,
   "organisation": {
     "name": "Esimerkkiyhdistys ry",
     "iban": "FI21 1234 5600 0007 85",
@@ -160,13 +184,23 @@ An example with invented data and the default bookkeeping settings:
       "payoutReference": "Tilaustunnus/Viite",
       "plannedPayoutDate": "Suunniteltu maksupäivä"
     }
+  },
+  "taxman": {
+    "salesPoint": "12345",
+    "customerNameColumn": "Asiakkaan nimi",
+    "paymentIdColumn": "PSP-viite",
+    "reminderTemplate": null,
+    "collectionTemplate": null,
+    "mappingTemplates": [
+      { "name": "Ilmoittautumislomake", "roles": { "Tunnus": "id", "Sähköposti": "email", "Nimi": "name1", "Jäsenyys": "price" } }
+    ]
   }
 }
 ```
 
-**Version 1** is the same without `bookkeeping`. It was written before Bookkeeper's Helper existed, also by the app's predecessor with `"app": "mobilepay-link-generator"`. It is still imported, and the bookkeeping section gets the defaults.
+**Version 2** is the same without `taxman`; it is still imported, and The Taxman's section gets the defaults (a test pins this). **Version 1** is the same without `bookkeeping` and `taxman`. It was written before Bookkeeper's Helper existed, also by the app's predecessor with `"app": "mobilepay-link-generator"`. It is still imported, and the bookkeeping and The Taxman sections get the defaults.
 
-How import decides: `parseSettings` does not look at `app` or `version` at all. Any JSON object with an `organisation` object is read tolerantly into a draft (missing strings become empty, a missing accent becomes the default, a sales point without an id gets a new one, bookkeeping as above); anything else, or invalid JSON, gives `Tiedosto ei ole MobilePay Helperin asetustiedosto.` The draft is filled into the form and validated only when the user saves. If you ever make an incompatible change, bump `version` and make `parseSettings` check it.
+How import decides: `parseSettings` does not look at `app` or `version` at all. Any JSON object with an `organisation` object is read tolerantly into a draft (missing strings become empty, a missing accent becomes the default, a sales point without an id gets a new one, bookkeeping and The Taxman as above); anything else, or invalid JSON, gives `Tiedosto ei ole MobilePay Helperin asetustiedosto.` The draft is filled into the form and validated only when the user saves. If you ever make an incompatible change, bump `version` and make `parseSettings` check it.
 
 The exported file contains the association's IBAN and sales points, so the repository's `.gitignore` ignores `mobilepay-asetukset-*.json` in case one is saved into the project by accident.
 
@@ -177,7 +211,8 @@ Everything is in the browser's (or the desktop webview's) `localStorage`, per de
 | Key | Content |
 |---|---|
 | `mph-settings-v1` | The validated `Settings` object as JSON: like the settings file, but without `app` and `version`, and sales points keep their internal `id` |
-| `mph-saved-links-v1` | The Link Generator's saved links (an array of payments with `savedAt`) |
+| `mph-saved-links-v1` | The Link Generator's saved links (an array of payments with `savedAt`, `id`, `start` and `status`; old entries are migrated on load) |
 | `mph-mode` | The light/dark choice: `"auto"`, `"light"` or `"dark"`; per device, so not exported |
+| `mph-taxman-v1` | The Taxman's manual decisions and per-event column mappings, by event reference; never exported. Decisions contain personal data and are deleted when the event is marked checked ([Payment tracking](Payment-Tracking#decisions-and-storage)) |
 
-The `-v1` in the key names is a key version, unrelated to the settings file version. Every access is wrapped in `try`: if storage is unavailable or throws, the app keeps working for the session with defaults. Nothing from Bookkeeper's Helper is ever stored.
+The `-v1` in the key names is a key version, unrelated to the settings file version. Every access is wrapped in `try`: if storage is unavailable or throws, the app keeps working for the session with defaults. Nothing from Bookkeeper's Helper is ever stored; from The Taxman only what `mph-taxman-v1` holds.

@@ -2,7 +2,7 @@
 
 # MobilePay Helper: technical wiki
 
-MobilePay Helper is a small desktop and web app for Finnish associations. It has two tools:
+MobilePay Helper is a small desktop and web app for Finnish associations. It has three tools:
 
 - **Link Generator** makes MobilePay payment links, QR codes and e-mail-ready payment instructions, with an optional [vakioviite](Glossary#vakioviite) in the link.
 - **Bookkeeper's Helper** takes the month's [OP](Glossary#op) bank statement ([tiliote](Glossary#tiliote)) and the MobilePay settlement reports, and:
@@ -11,8 +11,9 @@ MobilePay Helper is a small desktop and web app for Finnish associations. It has
   - reconciles every payout ([tilitys](Glossary#tilitys)) on the statement with the report;
   - separates the previous year's sales ([siirtosaamiset](Glossary#siirtosaamiset)) in January;
   - builds a per-sales-point voucher attachment from the original report rows.
+- **The Taxman** checks which of an event's registrants have paid: it matches an MS Forms registration export to the MobilePay report and the statement's incoming transfers, assigns only certain pairs automatically, and lists the rest for the treasurer to decide, with copyable e-mail lists and reminder messages ([Payment tracking](Payment-Tracking)).
 
-The user is the association's treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)), who is not a programmer and uses the app once a month. Their guide is in Finnish, in the repository at [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/docs/kayttoohje.md), and inside the app at `#/ohje`.
+The user is the association's treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)), who is not a programmer and uses the app once a month and after each event's due date. Their guide is in Finnish, in the repository at [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/docs/kayttoohje.md), and inside the app at `#/ohje`.
 
 This wiki is for the developer who maintains the app. It explains the rules the code follows, the file formats it depends on, and the promise it keeps: **a MobilePay row leaves the statement only when the same money is on a voucher line** ([Download gate](Download-Gate)).
 
@@ -25,9 +26,10 @@ This wiki is for the developer who maintains the app. It explains the rules the 
 | [File formats](File-Formats) | The OP statement and the MobilePay report: columns, encoding, formats, row types, sources |
 | [Recognition rules](Recognition-Rules) | How files, MobilePay statement rows, references and row types are recognised |
 | [Settlements and reconciliation](Settlements-and-Reconciliation) | Saldo chain, joining files, settlement periods, matching, totals, voucher lines, the year boundary |
+| [Payment tracking](Payment-Tracking) | The Taxman: events, reading the files and Forms exports, column mapping, matching tiers, decisions and their storage |
 | [Download gate](Download-Gate) | The app's most important promise and every condition that blocks downloads |
 | [Byte-exact outputs](Byte-Exact-Outputs) | How the cleaned statement and the voucher attachment are cut from the original bytes |
-| [Settings](Settings) | Bookkeeping settings, defaults, validation, the settings file and storage keys |
+| [Settings](Settings) | Bookkeeping and The Taxman settings, defaults, validation, the settings file and storage keys |
 | [Testing](Testing) | Running the tests, what each covers, fixtures, retaking the guide's screenshots |
 | [Build and release](Build-and-Release) | Development setup, builds, releases and wiki publishing |
 | [When formats change](When-Formats-Change) | What to do when MobilePay or OP change their files |
@@ -35,4 +37,4 @@ This wiki is for the developer who maintains the app. It explains the rules the 
 
 ## Ground rules in one paragraph
 
-All money is integer cents. File contents live only in memory and are never written to storage, disk or the console, except the files the user saves. The repository is public, so it holds only invented data. When the app does not recognise something, it shows it instead of guessing. Details are on [Development](Development).
+All money is integer cents. File contents live only in memory and are never written to storage, disk or the console, except the files the user saves. The one exception for personal data is The Taxman's manual decisions, which are stored locally until the event is marked checked. The repository is public, so it holds only invented data. When the app does not recognise something, it shows it instead of guessing. Details are on [Development](Development).

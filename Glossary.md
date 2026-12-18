@@ -18,6 +18,10 @@ Row type names (`Toteutunut`, `Maksu suunniteltu`, …) are the values of the `T
 
 "Credit note". A MobilePay row type for a credit against an earlier MobilePay invoice. Rare. The app books it as an "other" line on which the user chooses the account in Kitsas.
 
+### ilmoittautuminen
+
+"Registration". One response to an event's MS Forms registration form: one row of the export, one person who must pay. Under the ticket terms every registrant pays, and there are no refunds or cancellations. [Payment tracking](Payment-Tracking) matches registrations to MobilePay payments and bank transfers.
+
 ### kirjauspäivä
 
 "Booking date". The date a transaction is booked. There are two of them, and the app keeps them apart: the OP statement's `Kirjauspäivä` (when the bank booked the payout) and the MobilePay report's `Kirjauspäivä` (when MobilePay booked each sale, fee or payout row). The previous-year split compares the year of the one with the year of the other.
@@ -57,6 +61,10 @@ OP Financial Group, the association's bank. The app reads OP's account statement
 ### rahastonhoitaja
 
 "Treasurer". The association's volunteer who keeps the books once a month. The role usually changes every year, which is why the app must be usable without anyone explaining it.
+
+### ristikohdistus
+
+"Cross-assignment". In [Payment tracking](Payment-Tracking#cross-assignment), a payment that carries one selected event's vakioviite but whose payer matches a registrant of another selected event is suggested for that other event instead, with the reason `Maksussa on tapahtuman … viite.` It is never assigned automatically.
 
 ### saldon korotus
 
