@@ -19,7 +19,7 @@ The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksan
 
 ## What each test file covers
 
-### Bookkeeper's Helper (`src/domain/bookkeeping/`)
+### Kirjanpito (`src/domain/bookkeeping/`)
 
 | File | Covers |
 |---|---|
@@ -29,18 +29,18 @@ The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksan
 | `statement.test.ts` | Recognising a payout (also with the payer `VIPPS AS`), suspect rows (unknown payer, other explanation), ordinary rows, the outgoing payment to Vipps MobilePay, the date range, a statement without rows, errors with line numbers, missing columns |
 | `report.test.ts` | Source and byte range per row; `Viesti` required with the download instruction; other missing columns first; type mapping (case-insensitive, trimmed); decimal point and quoted fields; payout reference and date; several sales points per file; errors with line numbers; name and phone never exposed; the de-duplication key |
 | `settlements.test.ts` | Daily, weekly and monthly payouts with the same logic; newest-first files; a slice that chains both ways (ordered by date, or an error); a broken chain and its row; a gap between files for one sales point only; a report starting mid-period; negative-saldo days rolling into the next settlement; top-up, credit note, correction and unknown rows inside a settlement; sum mismatch; the open period at the end; overlapping files and duplicates; combined plus separate files; fees counted once |
-| `reconcile.test.ts` | Matching by reference; exactly the settlements on the statement; missing, difference, check and incomplete statuses; the voucher always balancing; unknown types; the reference split and its absence; refunds each on their own line; Link Generator names; the cross-year weekly settlement split per row; unpaid rows; top-up and unknown-type notes; fees from `Palkkiot vähennetty` only; suspects |
+| `reconcile.test.ts` | Matching by reference; exactly the settlements on the statement; missing, difference, check and incomplete statuses; the voucher always balancing; unknown types; the reference split and its absence; refunds each on their own line; Maksulinkit names; the cross-year weekly settlement split per row; unpaid rows; top-up and unknown-type notes; fees from `Palkkiot vähennetty` only; suspects |
 | `clean.test.ts` | Removing only the given records; a missing final newline; nothing removed; BOM and blank lines; the file name |
 | `attachment.test.ts` | Header and rows byte for byte; newest-first order kept; a combined report filtered; overlapping reports; files without a final newline; LF and CRLF seams; the unterminated row's own line ending; mixed headers refused; the file name; name and phone copied |
 | `index.test.ts` | File kind detection; a whole month end to end; duplicates; a second statement; unknown files; missing-column lists; the outgoing Vipps payment kept; every gate condition ([Download gate](Download-Gate#tests)); a statement without MobilePay rows; notices; a multi-month statement; attachments per sales point, their sums, the cross-year case, index alignment, none while the gate is closed, the format error |
 | `fixtures.test.ts` | The fixture builders themselves: a consistent ledger, the reference, carrying a non-positive saldo, Windows-1252 with CRLF, omitted columns and newest-first |
 
-### The Taxman (`src/domain/taxman/`)
+### Maksuvalvonta (`src/domain/taxman/`)
 
 | File | Covers |
 |---|---|
 | `events.test.ts` | Grouping links by reference (normalised), prices in cents, the name rule and its fallback, `linkUrl` only with one price, links without a reference or due date, selectability against today, the checked status, the order, the download range |
-| `payments.test.ts` | Incoming [OP](Glossary#op) payments with payer, message and archive id; outgoing rows and payouts skipped; record index = parsed row; `op#` and `mp#` ids; several statements; de-duplication; MobilePay sales and refunds, skipped and unknown types; the missing customer name column; unknown and unreadable files with Bookkeeper's Helper's messages; the coverage note; the sort order; `fnv1a` |
+| `payments.test.ts` | Incoming [OP](Glossary#op) payments with payer, message and archive id; outgoing rows and payouts skipped; record index = parsed row; `op#` and `mp#` ids; several statements; de-duplication; MobilePay sales and refunds, skipped and unknown types; the missing customer name column; unknown and unreadable files with Kirjanpito's messages; the coverage note; the sort order; `fnv1a` |
 | `xlsx.test.ts` | Shared and inline strings, rich text without phonetic runs, entities and `_xHHHH_` escapes, cells by reference and padding, formula strings, booleans and numbers, the first sheet through the relationships, empty rows, duplicate headers, namespace prefixes, non-zip and broken files |
 | `registrations.test.ts` | Joined and separate name sources, payer names, registrant ids and duplicate e-mails, the empty-name warning, added-up price columns, an unmapped (blank) answer never 0 € and a typed 0 €, readiness and the price confirmation, a Windows-1252 CSV read like the XLSX, duplicate CSV headers, unreadable files |
 | `mapping.test.ts` | Role suggestions from Finnish and English headers, login columns, the anonymous note, price column and price suggestions (never for a blank answer or 0 €), a single price, unconfirmed fresh suggestions, `completeMapping` and the confirmation, typed amounts not confirming (R21), role changes, `pricesComplete`, templates chosen by headers and never holding prices, the column preview |
@@ -57,9 +57,9 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 
 | File | Covers |
 |---|---|
-| `src/domain/amount.test.ts`, `reference.test.ts`, `iban.test.ts`, `payment.test.ts`, `template.test.ts`, `instructions.test.ts`, `format.test.ts` | The Link Generator: amounts, the 7-3-1 reference check digit, IBAN and BIC, the payment URL, the instruction template engine, the default instructions, formatting |
+| `src/domain/amount.test.ts`, `reference.test.ts`, `iban.test.ts`, `payment.test.ts`, `template.test.ts`, `instructions.test.ts`, `format.test.ts` | Maksulinkit: amounts, the 7-3-1 reference check digit, IBAN and BIC, the payment URL, the instruction template engine, the default instructions, formatting |
 | `src/domain/saved-link.test.ts` | Saved links: migrating old links (`id`, `start`, `status`), the start date check, re-saving keeping the id and status, `setStatus` |
-| `src/domain/settings.test.ts` | Settings validation; the settings file round trip, version 3 with The Taxman, version 2 and version 1 getting the defaults, files of the predecessor app, rejecting non-settings, no decisions in the file |
+| `src/domain/settings.test.ts` | Settings validation; the settings file round trip, version 3 with Maksuvalvonta, version 2 and version 1 getting the defaults, files of the predecessor app, rejecting non-settings, no decisions in the file |
 | `src/routing.test.ts` | Hash → route, including `#/ohje/<id>` |
 | `src/ui/help/render.test.ts` | GitHub-compatible heading slugs; link, image and blockquote rendering; the table of contents; `APP_VERSION` equals `package.json` |
 | `src/docs.test.ts` | The documentation, see below |
@@ -70,7 +70,9 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 
 - **`covers every user-facing message`:** every fragment in `MESSAGES` must appear in `docs/kayttoohje.md`. The list holds a stable fragment of every message the app shows (blocks, warnings, notices, field errors, error toasts). It does not discover new messages by itself; adding the fragment is part of adding a message ([Development](Development#user-facing-messages)).
 - **The guide's structure:** it opens with "Miksi tämä sovellus on olemassa?" and the "Käytä omalla harkinnalla" notice (a blockquote that links to the Issues page and the licence).
-- **The guide's links and images:** every `(#id)` link matches a heading slug, every image is an existing `../public/ohje/*.png`, and the tool sections `link-generator` and `bookkeepers-helper` exist (the app links to them).
+- **The guide's links and images:** every `(#id)` link matches a heading slug, every image is an existing `../public/ohje/*.png`, and every "Ohje" link in `index.html` points to an existing section (`maksulinkit`, `kirjanpito`, `maksuvalvonta`).
+- **The names:** the guide, `index.html`, the app's sources (except comments in `src/domain/bookkeeping/`) and the wiki use the Finnish names. The guide may use the old app name only in its update section, and the wiki only as "MobilePay Helper 1.2.0".
+- **Updating from MobilePay Helper 1.2.0:** the values installed copies depend on ([Build and release](Build-and-Release#values-that-must-not-change)) the warning about deleting the data, which the guide and the release notes must give before they tell the user to remove the old app, and the separate tag name of a manual test build.
 - **The wiki:**
   - exactly the planned pages exist, and `Home.md` starts with the overwrite warning;
   - every `Page.md` / `Page.md#anchor` / `#anchor` link resolves to a page and a heading slug, and every `images/…` file exists;
@@ -92,14 +94,14 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 - `ledger(salesPoint, days, { name, payoutEvery })`: a consistent ledger: each day's sales, refunds and extra rows, one fee row per day (30 cents per sale), and a payout after every `payoutEvery` days when the balance is positive (otherwise after the next day that ends positive). Every row has a correct `Saldo`. The customer is always "Testi Asiakas".
 - `mobilePayRef(salesPoint, isoDate)`: the default reference in its report form and its grouped bank form (with a fixed check digit, since nothing validates it).
 
-[`src/domain/taxman/fixtures.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/fixtures.ts) adds The Taxman's builders:
+[`src/domain/taxman/fixtures.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/fixtures.ts) adds Maksuvalvonta's builders:
 
 - `formsXlsx(header, rows, { inlineStrings, richText, numbers, emptyTrailingRows, sheetPath })`: a Forms-like XLSX built with fflate's `zipSync` (shared or inline strings, rich text with a phonetic run, numeric cells, a sheet at another path);
 - `formsCsv(header, rows, { encoding, delimiter })`: the same as CSV, UTF-8 or Windows-1252;
 - `taxOpCsv(rows)`: an OP statement like `opCsv`, but the caller sets the archive id;
 - `registrant`, `payment` and `taxEvent`: domain objects with sensible defaults (event 1834 "Pikkujoulut", 15,00 €).
 
-MobilePay reports for The Taxman are built with `mpCsv`, which already takes a customer name and a PSP reference.
+MobilePay reports for Maksuvalvonta are built with `mpCsv`, which already takes a customer name and a PSP reference.
 
 Use only the sales points 12345, 23456 and 34567 in tests and fixtures.
 
@@ -112,7 +114,7 @@ The screenshots in [`public/ohje/`](https://github.com/jerealeksanteri/mobilepay
 - `tiliote.csv`: a December 2026 statement with the payouts of three sales points (12345 Tapahtumat and 23456 Kioski weekly, 34567 Jäsenmaksut every two weeks) and a few ordinary rows;
 - `mobilepay-raportti.csv`: one combined report starting eight days before December, so December's first settlements are complete;
 - `mobilepay-raportti-kesken.csv`: the same, but sales point 12345 starts on 4 December, so its first December settlement is incomplete and the download is blocked;
-- for The Taxman, two invented events, 1834 "Pikkujoulut" (15,00 € / 20,00 €) and 1847 "Sitsit" (12,00 €): `taxman-mobilepay.csv` (the event payments of 12345 Tapahtumat), `taxman-tiliote.csv` (two transfers), `ilmoittautumiset-pikkujoulut.xlsx` and `ilmoittautumiset-sitsit.xlsx` (Forms-like exports), and `taxman-linkit.json` (the saved links to put into `localStorage`, see below).
+- for Maksuvalvonta, two invented events, 1834 "Pikkujoulut" (15,00 € / 20,00 €) and 1847 "Sitsit" (12,00 €): `taxman-mobilepay.csv` (the event payments of 12345 Tapahtumat), `taxman-tiliote.csv` (two transfers), `ilmoittautumiset-pikkujoulut.xlsx` and `ilmoittautumiset-sitsit.xlsx` (Forms-like exports), and `taxman-linkit.json` (the saved links to put into `localStorage`, see below).
 
 The script is not covered by `npm run typecheck` (`tsconfig.json` includes only `src`); `tsx` strips its types without checking them.
 
@@ -121,7 +123,7 @@ To retake the screenshots:
 1. Run `npm run help:fixtures` and `npm run dev`.
 2. In a clean browser profile (empty `localStorage`), complete the first-launch setup with: name "Esimerkkiyhdistys ry", IBAN `FI21 1234 5600 0007 85`, sales points 12345 "Tapahtumat", 23456 "Kioski" and 34567 "Jäsenmaksut". Choose the light theme.
 3. Use a 1280 px wide viewport and take the screenshots the guide uses: `aloitusvalikko.png` (start menu), `asetukset.png` (settings), `link-generator.png`, `kirjanpito-tiedostot.png` (after dropping `tiliote.csv` and `mobilepay-raportti.csv`), `kirjanpito-yhteenveto.png` (summary), `kirjanpito-myyntipaikka.png` (a sales point card), and `kirjanpito-estetty.png` (with `mobilepay-raportti-kesken.csv` instead).
-4. For The Taxman, put the saved links into storage before opening `#/perinta`: in the browser console (or with the Playwright `browser_evaluate` tool) run `localStorage.setItem('mph-saved-links-v1', <contents of taxman-linkit.json>)` and reload. The script dates the events relative to the day it runs, so both due dates have passed. A link's `amount` must be a number (euros); a string makes the link silently dropped. Then select both events, drop `taxman-mobilepay.csv` and `taxman-tiliote.csv`, and drop each event's XLSX on its own target. Take `taxman-valinta.png` (the event list and the download range) and `taxman-mappays.png` (the Pikkujoulut mapping with the suggested prices, their "ehdotus" badges, "Vahvista summat" and the preview, before confirming). Then select **Vahvista summat** for Pikkujoulut (a two-price event is not checked before that) and take `taxman-tulokset.png` (the Pikkujoulut result card). Clear `mph-taxman-v1` first if an earlier session left decisions or mappings.
+4. For Maksuvalvonta, put the saved links into storage before opening `#/maksuvalvonta`: in the browser console (or with the Playwright `browser_evaluate` tool) run `localStorage.setItem('mph-saved-links-v1', <contents of taxman-linkit.json>)` and reload. The script dates the events relative to the day it runs, so both due dates have passed. A link's `amount` must be a number (euros); a string makes the link silently dropped. Then select both events, drop `taxman-mobilepay.csv` and `taxman-tiliote.csv`, and drop each event's XLSX on its own target. Take `taxman-valinta.png` (the event list and the download range) and `taxman-mappays.png` (the Pikkujoulut mapping with the suggested prices, their "ehdotus" badges, "Vahvista summat" and the preview, before confirming). Then select **Vahvista summat** for Pikkujoulut (a two-price event is not checked before that) and take `taxman-tulokset.png` (the Pikkujoulut result card). Clear `mph-taxman-v1` first if an earlier session left decisions or mappings.
 5. Keep each PNG at most 1280 px wide and ideally under 200 KB. Crop by sizing the viewport to the area you want: `sips -c` crops around the centre and ignores `--cropOffset`. `sips -Z 1280 <file>` scales down.
 6. Look at every image before committing: the tests check the Markdown for real-looking numbers, not the pixels.
 

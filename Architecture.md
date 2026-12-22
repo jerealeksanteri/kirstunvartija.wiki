@@ -1,6 +1,6 @@
 # Architecture
 
-MobilePay Helper is a single-page TypeScript app built with Vite. The same build runs in a browser and inside a Tauri 2 desktop shell. There is no server and no network traffic: settings live in `localStorage`, and dropped files live in memory.
+Kirstunvartija is a single-page TypeScript app built with Vite. The same build runs in a browser and inside a Tauri 2 desktop shell. There is no server and no network traffic: settings live in `localStorage`, and dropped files live in memory.
 
 ## Directory structure
 
@@ -16,7 +16,7 @@ docs/
 public/ohje/                Screenshots used by the guide (invented data only)
 scripts/help-fixtures.ts    Writes invented files for the guide's screenshots
 src/
-  main.ts                   Entry point: state, routing, wiring of the Link Generator
+  main.ts                   Entry point: state, routing, wiring of Maksulinkit
   routing.ts                Hash → route
   config.ts                 APP_NAME, MobilePay link base, storage keys, APP_VERSION
   docs.test.ts              Keeps the guide and the wiki honest (see Testing)
@@ -24,7 +24,7 @@ src/
     amount.ts, reference.ts, iban.ts, payment.ts, template.ts, instructions.ts, format.ts, accents.ts
     saved-link.ts           Saved links: id, start date, status, migration
     settings.ts             Settings model, validation, settings file (import/export)
-    bookkeeping/            Bookkeeper's Helper logic
+    bookkeeping/            Kirjanpito logic
       csv.ts                Bytes → records with byte ranges (RFC 4180, UTF-8 / Windows-1252)
       values.ts             Amounts as integer cents, dates as ISO strings
       settings.ts           Bookkeeping settings, defaults, validation, reference helpers
@@ -36,7 +36,7 @@ src/
       attachment.ts         The voucher attachment's bytes
       index.ts              runBookkeeping: the orchestrator and the download gate
       fixtures.ts           Test data builders (invented data only)
-    taxman/                 The Taxman logic (see Payment-Tracking)
+    taxman/                 Maksuvalvonta logic (see Payment-Tracking)
       events.ts             Saved links → events, selectability, download range
       payments.ts, hash.ts  OP and MobilePay files → payments, ids, de-duplication
       xlsx.ts               A small XLSX reader on fflate
@@ -46,12 +46,12 @@ src/
       match.ts              Decisions, stage 1, cross-assignment, stage 2, amounts, totals
       messages.ts           Reminder and collection texts, BCC line, tab-separated list
       store.ts              The stored state (decisions, mappings), pure
-      settings.ts           The Taxman settings, defaults, parsing, validation
+      settings.ts           Maksuvalvonta settings, defaults, parsing, validation
       index.ts              runTaxman: the orchestrator
       fixtures.ts           Forms XLSX/CSV and OP builders (invented data only)
   services/                 Browser and desktop APIs behind small wrappers
     platform.ts             Browser vs desktop: saving files, opening links
-    storage.ts              localStorage: settings, saved links, light/dark mode, The Taxman's state
+    storage.ts              localStorage: settings, saved links, light/dark mode, Maksuvalvonta's state
     clipboard.ts, qr.ts, files.ts
   ui/                       One module per part of the page
     bookkeeping/            view.ts (intake, summary, download), results.ts, cards.ts
@@ -71,7 +71,7 @@ Everything that decides something lives in [`src/domain/`](https://github.com/je
 
 User-facing text is Finnish and lives where it is produced: domain messages in the domain modules, UI labels in the UI modules. Every user-facing message is also explained in the user guide, and [`src/docs.test.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/docs.test.ts) checks that (see [Development](Development)).
 
-## Data flow in Bookkeeper's Helper
+## Data flow in Kirjanpito
 
 ```mermaid
 flowchart LR
@@ -111,15 +111,15 @@ interface BookkeepingRun {
 
 ### Memory only
 
-File contents and results exist only in the view's closure. [`main.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/main.ts) calls `bookkeepingView.close()`, which drops them, on every route change except to Bookkeeper's Helper itself and to the user guide (so the user can read the guide mid-task and come back). The "Tyhjennä" button drops them too. A generation counter makes a file read that finishes after a reset be ignored.
+File contents and results exist only in the view's closure. [`main.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/main.ts) calls `bookkeepingView.close()`, which drops them, on every route change except to Kirjanpito itself and to the user guide (so the user can read the guide mid-task and come back). The "Tyhjennä" button drops them too. A generation counter makes a file read that finishes after a reset be ignored.
 
 The report's customer name and phone columns are never read into `ReportRow`; they exist only as raw bytes, which the voucher attachment copies.
 
-## The Taxman
+## Maksuvalvonta
 
-The Taxman follows the same pattern: [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/taxman/view.ts) keeps the dropped files, the registration tables and the selected events in its closure and calls `runTaxman` in [`domain/taxman/index.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/index.ts) on every change. `main.ts` calls `taxmanView.close()` on every route change except to The Taxman and to the guide; "Tyhjennä" drops the files but keeps the selection.
+Maksuvalvonta follows the same pattern: [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/taxman/view.ts) keeps the dropped files, the registration tables and the selected events in its closure and calls `runTaxman` in [`domain/taxman/index.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/index.ts) on every change. `main.ts` calls `taxmanView.close()` on every route change except to Maksuvalvonta and to the guide; "Tyhjennä" drops the files but keeps the selection.
 
-Unlike Bookkeeper's Helper, The Taxman persists something: the manual decisions (which contain registrants' e-mails or names) and the per-event column mappings, in `localStorage` under `mph-taxman-v1`, until the event is marked checked. They never go into the settings file. It also reads the report's customer name, from its own column setting, into its own payment model; Bookkeeper's Helper's `ReportRow` stays without it. The data flow, the matching rules and the storage lifecycle are on [Payment tracking](Payment-Tracking).
+Unlike Kirjanpito, Maksuvalvonta persists something: the manual decisions (which contain registrants' e-mails or names) and the per-event column mappings, in `localStorage` under `mph-taxman-v1`, until the event is marked checked. They never go into the settings file. It also reads the report's customer name, from its own column setting, into its own payment model; Kirjanpito's `ReportRow` stays without it. The data flow, the matching rules and the storage lifecycle are on [Payment tracking](Payment-Tracking).
 
 ## Routing
 
@@ -128,9 +128,9 @@ Unlike Bookkeeper's Helper, The Taxman persists something: the manual decisions 
 | Hash | View | `<main>` id |
 |---|---|---|
 | `#/` (and anything unknown) | Start menu | `menu-view` |
-| `#/linkit` | Link Generator | `main` |
-| `#/kirjanpito` | Bookkeeper's Helper | `bookkeeping-view` |
-| `#/perinta` | The Taxman | `taxman-view` |
+| `#/linkit` | Maksulinkit | `main` |
+| `#/kirjanpito` | Kirjanpito | `bookkeeping-view` |
+| `#/maksuvalvonta` | Maksuvalvonta | `taxman-view` |
 | `#/asetukset` | Settings | `settings-view` |
 | `#/asetukset/pohja` | Settings, with the instruction template opened | `settings-view` |
 | `#/ohje` | User guide | `help-view` |

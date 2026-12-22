@@ -98,23 +98,23 @@ If the merchant changes the reference format in the MobilePay portal, the patter
 
 A sales point is identified by its short number everywhere. Its display name is, in order:
 
-1. the label of the Link Generator's sales point with the same number (leading zeros ignored);
+1. the label of Maksulinkit's sales point with the same number (leading zeros ignored);
 2. the report's `Myyntipaikka` (from the first row of that sales point seen in the run).
 
 In blocking messages the sales point is written as `Name (12345)` when a name is known and differs from the number, otherwise just `12345`. Names may come from the report even when its ledger failed.
 
 ## Vakioviite in a payment's message
 
-A sale ([Toteutunut](Glossary#toteutunut) row) counts as paid with a [vakioviite](Glossary#vakioviite) when its whole `Viesti`, with all whitespace removed, is a valid Finnish reference number: 4–20 digits whose last digit is the 7-3-1 check digit of the others (`isReference` in [`reference.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/reference.ts), the same check the Link Generator uses). So `1834` and `18 34` count; `Viite 1834`, `1834 pikkujoulut` and `1835` (wrong check digit) do not, and fall under "Myynti ilman viitettä". The Link Generator puts the bare reference in the payment link's comment and can lock it, which is why this strict rule works for payments made through its links.
+A sale ([Toteutunut](Glossary#toteutunut) row) counts as paid with a [vakioviite](Glossary#vakioviite) when its whole `Viesti`, with all whitespace removed, is a valid Finnish reference number: 4–20 digits whose last digit is the 7-3-1 check digit of the others (`isReference` in [`reference.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/reference.ts), the same check Maksulinkit uses). So `1834` and `18 34` count; `Viite 1834`, `1834 pikkujoulut` and `1835` (wrong check digit) do not, and fall under "Myynti ilman viitettä". Maksulinkit puts the bare reference in the payment link's comment and can lock it, which is why this strict rule works for payments made through its links.
 
 How the split is used is on [Settlements and reconciliation](Settlements-and-Reconciliation#reference-split).
 
-## The Taxman's rules compared
+## Maksuvalvonta's rules compared
 
-The Taxman reuses the file detection and parsers above, so a file is recognised (or rejected) the same way in both tools. Its own rules differ in three places; the details are on [Payment tracking](Payment-Tracking):
+Maksuvalvonta reuses the file detection and parsers above, so a file is recognised (or rejected) the same way in both tools. Its own rules differ in three places; the details are on [Payment tracking](Payment-Tracking):
 
 - **A reference may be surrounded by text.** `findReferences` finds a known reference inside a longer message (`1834 Matti Meikäläinen`, `Pikkujoulut 18 34`), and also in an OP transfer's `Viite` and `Viesti`. In exchange, only the references of saved links count, never an arbitrary number with a valid check digit. A message with two known references belongs to no single event.
 - **Which statement rows are payments.** Only incoming rows of kind `other`: the payout and suspect rows above are left out.
 - **Which report rows are payments.** Only the sale and refund types; fees, payouts and the other known types are skipped, and unknown types are counted but not matched.
 
-So for the same reference The Taxman can count more MobilePay sales than Bookkeeper's Helper's reference split does; the difference is in the bookkeeping's "Myynti ilman viitettä" line. Using the looser rule in Bookkeeper's Helper too is listed as [future work](Payment-Tracking#future-work).
+So for the same reference Maksuvalvonta can count more MobilePay sales than Kirjanpito's reference split does; the difference is in the bookkeeping's "Myynti ilman viitettä" line. Using the looser rule in Kirjanpito too is listed as [future work](Payment-Tracking#future-work).

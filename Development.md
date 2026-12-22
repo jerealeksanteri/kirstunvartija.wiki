@@ -34,7 +34,7 @@ The test cannot find messages you forgot to list, so step 3 is a rule, not a saf
 
 - **Domain and UI stay separate.** Rules go in `src/domain/` as pure functions with tests; `src/ui/` only renders ([Architecture](Architecture#domain-and-ui-are-separate)).
 - **Money is integer cents.** Never add floats. Parse with `parseCents`, format with `formatCents` (screen) or `centsForClipboard` (copy).
-- **Privacy.** File contents and results stay in memory. Nothing from Bookkeeper's Helper goes to `localStorage`, to disk (except files the user saves) or to the console. The customer name and phone columns are never read into the model. Free text that may hold personal data is hidden from print (`.bk-private`).
+- **Privacy.** File contents and results stay in memory. Nothing from Kirjanpito goes to `localStorage`, to disk (except files the user saves) or to the console. The customer name and phone columns are never read into the model. Free text that may hold personal data is hidden from print (`.bk-private`).
 - **Show, don't guess.** When the input is ambiguous or unknown, report it to the user and keep the money consistent (see [Download gate](Download-Gate)).
 - **Byte fidelity.** Output files are cut from the original bytes, never re-serialised ([Byte-exact outputs](Byte-Exact-Outputs)).
 - **TypeScript strict,** with `noUncheckedIndexedAccess`, `noUnusedLocals` and `verbatimModuleSyntax`.

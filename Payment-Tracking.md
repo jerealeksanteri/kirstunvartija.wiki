@@ -1,12 +1,12 @@
 # Payment tracking
 
-The Taxman is the app's third tool, at `#/perinta`. The treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)) selects events whose due date has passed, drops the MobilePay report, optionally the [OP](Glossary#op) statement ([tiliote](Glossary#tiliote)), and one MS Forms registration export per event. The tool matches every registration ([ilmoittautuminen](Glossary#ilmoittautuminen)) to the payments and says who has paid, who has not, and which payments need a person to decide.
+Maksuvalvonta is the app's third tool, at `#/maksuvalvonta`. The treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)) selects events whose due date has passed, drops the MobilePay report, optionally the [OP](Glossary#op) statement ([tiliote](Glossary#tiliote)), and one MS Forms registration export per event. The tool matches every registration ([ilmoittautuminen](Glossary#ilmoittautuminen)) to the payments and says who has paid, who has not, and which payments need a person to decide.
 
 The design spec is [`2026-12-17-the-taxman-design.md`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/docs/superpowers/specs/2026-12-17-the-taxman-design.md) (Finnish). This page describes the rules as built, including the refinements made during implementation.
 
 The guiding rule: **a wrong "paid" is the worst failure.** A wrong "unpaid" is noticed when the person replies to the reminder; a wrong "paid" silently loses the money. So only certain pairs are assigned automatically, and everything else is a suggestion or a list.
 
-Code: [`src/domain/taxman/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/src/domain/taxman) (pure functions, tested) and [`src/ui/taxman/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/src/ui/taxman) (rendering only). Bookkeeper's Helper is not changed: The Taxman reuses its CSV reader, file detection and parsers, and reads its extra columns from the same records.
+Code: [`src/domain/taxman/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/src/domain/taxman) (pure functions, tested) and [`src/ui/taxman/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/src/ui/taxman) (rendering only). Kirjanpito is not changed: Maksuvalvonta reuses its CSV reader, file detection and parsers, and reads its extra columns from the same records.
 
 ## Data flow
 
@@ -43,7 +43,7 @@ interface TaxmanRun {
 
 Without any usable payment file the run stops with `Lisää MobilePayn raportti tai OP:n tiliote.` An event without a registration file (`Lisää tapahtuman ilmoittautumiset.`), with an unreadable one, or with a mapping that is not ready (`Valitse sarakkeille roolit, niin maksut tarkistetaan.`) is "not ready": it gets a card with the reason, its payments are listed as paid without registering, and it takes part in nothing else.
 
-Like Bookkeeper's Helper, file contents, registrants and results live only in the view's closure. [`main.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/main.ts) calls `taxmanView.close()` on every route change except to The Taxman itself and to the user guide. "Tyhjennä" drops the files but keeps the selection and the decisions.
+Like Kirjanpito, file contents, registrants and results live only in the view's closure. [`main.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/main.ts) calls `taxmanView.close()` on every route change except to Maksuvalvonta itself and to the user guide. "Tyhjennä" drops the files but keeps the selection and the decisions.
 
 ## Events from saved links
 
@@ -61,14 +61,14 @@ An event is a [vakioviite](Glossary#vakioviite). `groupEvents(links, today)` gro
 | `status` | `checked` only when every link is `checked` |
 | `warnings` | `Saman viitteen linkeillä on eri tapahtumanimiä: …` and `Saman viitteen linkeillä on eri eräpäiviä – käytetään myöhäisintä.` |
 
-An unchecked event is selectable only when it has a due date before today; otherwise its `blockedReason` is `Ei eräpäivää – lisää eräpäivä Link Generatorissa.` or `Eräpäivä ei ole vielä mennyt.` Links without a reference are listed separately with `Ei vakioviitettä – ei voi tarkistaa.` Events are sorted by due date (none last), then by reference (shorter first, then lexically).
+An unchecked event is selectable only when it has a due date before today; otherwise its `blockedReason` is `Ei eräpäivää – lisää eräpäivä Maksulinkeissä.` or `Eräpäivä ei ole vielä mennyt.` Links without a reference are listed separately with `Ei vakioviitettä – ei voi tarkistaa.` Events are sorted by due date (none last), then by reference (shorter first, then lexically).
 
 The saved link model ([`domain/saved-link.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/saved-link.ts)) gained `id`, `start` and `status` for this:
 
 - `start` is the date the payment instruction was sent; empty in the form means the save date. It may not be after `due` (`Aloituspäivä ei voi olla eräpäivän jälkeen.`).
 - Re-saving the same link (`isSameLink`: same URL, event and due date) keeps its `id` and `status` and updates `start`.
 - Old links are migrated on load: a new `id`, `start` from `savedAt` (capped at `due`), or `due` without `savedAt`, and `status: 'unchecked'`; the list is written back at once so the ids stay stable.
-- Marking an event checked sets every link of the reference to `checked`; "Avaa uudelleen" sets them back to `unchecked`. The status is only changed in The Taxman; the Link Generator shows it read-only.
+- Marking an event checked sets every link of the reference to `checked`; "Avaa uudelleen" sets them back to `unchecked`. The status is only changed in Maksuvalvonta; Maksulinkit shows it read-only.
 
 **Download range** (`downloadRange`): from the earliest `start` of the selected events (today if none) to today. The instructions list the event sales point from the settings and every other [myyntipaikka](Glossary#myyntipaikka) used by the selected events' links. Today is the end because the MobilePay report only has completed payments and OP often books an incoming transfer on the next banking day; the view says so.
 
@@ -89,10 +89,10 @@ interface TaxPayment {
 }
 ```
 
-Each file is read with Bookkeeper's Helper's `readCsv`, `detectKind`, `parseStatement` and `parseReport`, so a broken file gets exactly the same message as there ([Recognition rules](Recognition-Rules#file-kind)) and only that file is skipped. Both parsers return one row per `table.records` entry in the same order, which a test pins, so the extra columns are read from the same record by index.
+Each file is read with Kirjanpito's `readCsv`, `detectKind`, `parseStatement` and `parseReport`, so a broken file gets exactly the same message as there ([Recognition rules](Recognition-Rules#file-kind)) and only that file is skipped. Both parsers return one row per `table.records` entry in the same order, which a test pins, so the extra columns are read from the same record by index.
 
-- **OP:** only incoming rows (`amountCents > 0`) of kind `other` are payments: MobilePay payouts and the rows that only look like payouts are left out by the existing recognition rules. `Saaja/Maksaja`, `Viesti` and `Arkistointitunnus` are read in addition (their names are already OP column settings). Unlike Bookkeeper's Helper, several statements are allowed, because ranges may overlap.
-- **MobilePay:** `Toteutunut` rows ([Toteutunut](Glossary#toteutunut)) are payments and `Hyvitys` rows are refunds ([hyvitys](Glossary#hyvitys)); the type names come from the bookkeeping settings. Every other known type (fees, payouts, top-ups, credit notes, corrections) is skipped; unknown types are counted for the notice `Raportissa on N riviä tuntematonta tyyppiä, joita ei tarkistettu.` The customer name and the PSP reference are read from columns named in The Taxman's settings (defaults `Asiakkaan nimi` and `PSP-viite`), not from `mpColumns`: adding them there would make `detectKind` call a report without them unknown in Bookkeeper's Helper too. If either is missing: `Raportista puuttuu sarake <nimi>, jota The Taxman tarvitsee. Lataa raportti uudelleen ja valitse latauksessa Henkilökohtaiset tiedot.` Both columns only exist in a report downloaded with [Henkilökohtaiset tiedot](Glossary#henkilökohtaiset-tiedot).
+- **OP:** only incoming rows (`amountCents > 0`) of kind `other` are payments: MobilePay payouts and the rows that only look like payouts are left out by the existing recognition rules. `Saaja/Maksaja`, `Viesti` and `Arkistointitunnus` are read in addition (their names are already OP column settings). Unlike Kirjanpito, several statements are allowed, because ranges may overlap.
+- **MobilePay:** `Toteutunut` rows ([Toteutunut](Glossary#toteutunut)) are payments and `Hyvitys` rows are refunds ([hyvitys](Glossary#hyvitys)); the type names come from the bookkeeping settings. Every other known type (fees, payouts, top-ups, credit notes, corrections) is skipped; unknown types are counted for the notice `Raportissa on N riviä tuntematonta tyyppiä, joita ei tarkistettu.` The customer name and the PSP reference are read from columns named in Maksuvalvonta's settings (defaults `Asiakkaan nimi` and `PSP-viite`), not from `mpColumns`: adding them there would make `detectKind` call a report without them unknown in Kirjanpito too. If either is missing: `Raportista puuttuu sarake <nimi>, jota Maksuvalvonta tarvitsee. Lataa raportti uudelleen ja valitse latauksessa Henkilökohtaiset tiedot.` Both columns only exist in a report downloaded with [Henkilökohtaiset tiedot](Glossary#henkilökohtaiset-tiedot).
 - **Coverage note:** when a file's rows start more than 7 days after the download range starts or end more than 7 days before today: `Tiedoston rivit kattavat vain ajan … – tarkista, että latasit koko aikavälin.` It is a note, not an error, because quiet weeks have no rows.
 - **Notices:** `Tilisiirtoja ei tarkistettu, koska OP:n tiliotetta ei ole lisätty. …` without a statement, `MobilePay-maksuja ei tarkistettu, …` without a report.
 
@@ -104,7 +104,7 @@ Each file is read with Bookkeeper's Helper's `readCsv`, `detectKind`, `parseStat
 | OP row without one | `op#<fnv1a of booking date, amount, reference, message and payer>` |
 | MobilePay sale with a PSP reference | `mp:sale:<PSP-viite>` |
 | MobilePay refund with a PSP reference | `mp:refund:<PSP-viite>` |
-| MobilePay row without one | `mp#<fnv1a of Bookkeeper's Helper's ReportRow.key>` (every field except the name and phone) |
+| MobilePay row without one | `mp#<fnv1a of Kirjanpito's ReportRow.key>` (every field except the name and phone) |
 
 The row type is part of the MobilePay id because the Vipps MobilePay documentation says a refund has its own PSP reference but does not say it never equals a capture's. Rows with the same id are the same payment: overlapping reports and statements are counted once. Decisions refer to these ids, so they survive a run with a different date range. `fnv1a` is in [`hash.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/hash.ts).
 
@@ -192,7 +192,7 @@ The flag matters only for an event with two or more prices.
 3. Known references are those of **all** saved links, selected or not. An arbitrary number with a valid check digit is never accepted, so a phone number or an amount does not look like a reference.
 4. Letters may touch the digits (`1834Matti`).
 
-This is deliberately looser than Bookkeeper's Helper, which counts a payment for a reference only when its whole message is a valid reference ([Recognition rules](Recognition-Rules#vakioviite-in-a-payments-message)). The result card says so in a note, because the Taxman's received amount for a reference can be higher than the bookkeeping's reference split for it.
+This is deliberately looser than Kirjanpito, which counts a payment for a reference only when its whole message is a valid reference ([Recognition rules](Recognition-Rules#vakioviite-in-a-payments-message)). The result card says so in a note, because Maksuvalvonta's received amount for a reference can be higher than the bookkeeping's reference split for it.
 
 How many references were found decides the path:
 
@@ -332,7 +332,7 @@ An automatically assigned payment can be corrected with "Ei kuulu tälle" next t
 2. "Merkitse tarkistetuksi" asks for confirmation (`Merkitäänkö … tarkistetuksi? Tapahtuman tallennetut päätökset (N kpl) poistetaan.`), then sets every link of the reference to `checked` and deletes **all** decisions of the reference, so personal data does not stay and a later event reusing the reference cannot inherit them.
 3. "Poista tallennetut päätökset" deletes them after a confirmation, leaving the event unchecked.
 4. "Tyhjennä" never deletes decisions: an accidental click must not lose unfinished work.
-5. When The Taxman opens, `pruneState` drops the decisions and mappings of references that no saved link has any more.
+5. When Maksuvalvonta opens, `pruneState` drops the decisions and mappings of references that no saved link has any more.
 6. Reopening a checked event starts without decisions. The mapping is kept, because it holds no personal data.
 
 ### What is stored where
@@ -359,4 +359,4 @@ Dropped files, registrant lists, payer names and results are never stored. Names
 
 ## Future work
 
-- **Bookkeeper's Helper's reference split could use `findReferences`.** Today Bookkeeper's Helper counts a payment for a reference only when its whole message is the reference, so "1834 Matti Meikäläinen" lands on "Myynti ilman viitettä". Changing that changes Bookkeeper's Helper's outputs (the reference split and the voucher lines), so it is a separate piece of work with its own spec and tests. It has to decide which references are "known" there (the saved links' references, or any reference with a valid check digit) and what to do with a payment that carries two references. When it is done, the result card's note about the difference (`Kirjanpidon viitejaossa …`) and the corresponding text in the guide are removed.
+- **Kirjanpito's reference split could use `findReferences`.** Today Kirjanpito counts a payment for a reference only when its whole message is the reference, so "1834 Matti Meikäläinen" lands on "Myynti ilman viitettä". Changing that changes Kirjanpito's outputs (the reference split and the voucher lines), so it is a separate piece of work with its own spec and tests. It has to decide which references are "known" there (the saved links' references, or any reference with a valid check digit) and what to do with a payment that carries two references. When it is done, the result card's note about the difference (`Kirjanpidon viitejaossa …`) and the corresponding text in the guide are removed.

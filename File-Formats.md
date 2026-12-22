@@ -1,6 +1,6 @@
 # File formats
 
-Bookkeeper's Helper reads two kinds of CSV file: the [OP](Glossary#op) account statement ([tiliote](Glossary#tiliote)) and the MobilePay settlement report. The Taxman reads the same two, plus an MS Forms registration export ([below](#ms-forms-registration-export)). Neither vendor publishes a byte-level specification of these exports, so this page combines the vendors' documentation (linked under [Sources](#sources)) with what was observed in real exports. **No real data is committed**: every example below is invented, with sales points 12345, 23456 and 34567 and the test IBAN.
+Kirjanpito reads two kinds of CSV file: the [OP](Glossary#op) account statement ([tiliote](Glossary#tiliote)) and the MobilePay settlement report. Maksuvalvonta reads the same two, plus an MS Forms registration export ([below](#ms-forms-registration-export)). Neither vendor publishes a byte-level specification of these exports, so this page combines the vendors' documentation (linked under [Sources](#sources)) with what was observed in real exports. **No real data is committed**: every example below is invented, with sales points 12345, 23456 and 34567 and the test IBAN.
 
 Every column name on this page is a setting (see [Settings](Settings)). The names below are the defaults.
 
@@ -37,13 +37,13 @@ Observed in real exports (no data committed): OP's online bank exports the accou
 | `Määrä EUROA` | `+133,60` | The amount; explicit sign, decimal comma, sometimes one decimal (`+0,9`) |
 | `Laji` | `710` | Recognising the file only (a numeric transaction code) |
 | `Selitys` | `VIITESIIRTO` | Recognising MobilePay rows |
-| `Saaja/Maksaja` | `VIPPS MOBILEPAY AS,` | Recognising MobilePay rows (note the observed trailing comma); The Taxman: the payer's name |
+| `Saaja/Maksaja` | `VIPPS MOBILEPAY AS,` | Recognising MobilePay rows (note the observed trailing comma); Maksuvalvonta: the payer's name |
 | `Saajan tilinumero ja pankin BIC` | (blank or a space for payouts) | Recognising the file only |
-| `Viite` | `2000 12345 001DD MMYYC` | The [tilitysviite](Glossary#tilitysviite) of a payout, see below; The Taxman: a [vakioviite](Glossary#vakioviite) in an incoming transfer |
-| `Viesti` | Bank transfer details | Recognising the file only; The Taxman: the transfer's message |
-| `Arkistointitunnus` | The bank's archive id | Recognising the file only; The Taxman: the payment id |
+| `Viite` | `2000 12345 001DD MMYYC` | The [tilitysviite](Glossary#tilitysviite) of a payout, see below; Maksuvalvonta: a [vakioviite](Glossary#vakioviite) in an incoming transfer |
+| `Viesti` | Bank transfer details | Recognising the file only; Maksuvalvonta: the transfer's message |
+| `Arkistointitunnus` | The bank's archive id | Recognising the file only; Maksuvalvonta: the payment id |
 
-All ten columns must be present for the file to count as a statement; Bookkeeper's Helper reads five per row, and The Taxman three more for incoming payments ([Payment tracking](Payment-Tracking#reading-the-payment-files)).
+All ten columns must be present for the file to count as a statement; Kirjanpito reads five per row, and Maksuvalvonta three more for incoming payments ([Payment tracking](Payment-Tracking#reading-the-payment-files)).
 
 - **Encoding:** not verified; the design spec records it as unconfirmed. The code tries UTF-8 and falls back to Windows-1252, and the cleaned statement keeps the original bytes either way.
 - **Line endings and the final newline:** whatever the file has. The cleaned statement keeps them byte for byte.
@@ -63,7 +63,7 @@ The report is downloaded from the Vipps MobilePay business portal (Reports). The
 
 | Finnish column (default setting) | English name | Read by the app |
 |---|---|---|
-| `Myyntipaikka` | Sales unit | Yes: the sales point's name, when the Link Generator does not have one |
+| `Myyntipaikka` | Sales unit | Yes: the sales point's name, when Maksulinkit does not have one |
 | `MSN/MobilePay-lyhytnumero` | MSN/MobilePay number | Yes: the [lyhytnumero](Glossary#lyhytnumero) (leading zeros dropped) |
 | `Maa` | Country | No |
 | `Maksuratkaisu` | Payment solution | No |
@@ -75,17 +75,17 @@ The report is downloaded from the Vipps MobilePay business portal (Reports). The
 | `Palkkio` | Fee | **Never** (see [palkkio](Glossary#palkkio)) |
 | `Nettosumma` | Net amount | **Never** |
 | `Valuutta` | Currency | No |
-| `Asiakkaan nimi` | Customer name | Bookkeeper's Helper: **never** read, copied only as raw bytes into the voucher attachment. The Taxman: the payer's name (column name is a Taxman setting) |
+| `Asiakkaan nimi` | Customer name | Kirjanpito: **never** read, copied only as raw bytes into the voucher attachment. Maksuvalvonta: the payer's name (column name is a Maksuvalvonta setting) |
 | `Asiakkaan puhelinnumero` | Customer phone number (masked) | **Never** read; as above |
 | `Viesti` | Message | Yes: the payer's message, which holds the [vakioviite](Glossary#vakioviite) |
 | `Kategoria` | Category | No |
-| `PSP-viite` | PSP reference | Bookkeeper's Helper: no. The Taxman: the payment id (column name is a Taxman setting) |
+| `PSP-viite` | PSP reference | Kirjanpito: no. Maksuvalvonta: the payment id (column name is a Maksuvalvonta setting) |
 | `Tilaustunnus/Viite` | Order ID/Reference | Yes: the tilitysviite on the payout row |
 | `Maksunumero` | Payout number | No |
 | `Maksutili` | Payout bank account | No |
 | `Suunniteltu maksupäivä` | Scheduled payout date | Read into the model, not used in any rule |
 
-- **`Viesti` exists only** when the report is downloaded with [Henkilökohtaiset tiedot](Glossary#henkilökohtaiset-tiedot) selected. Without it the file is still recognised as a report and then rejected with a message that says how to download it again. The same holds for `Asiakkaan nimi`, which The Taxman needs. `PSP-viite` was observed in the report's header; its uniqueness per payment is taken from the Vipps MobilePay Report API documentation (see [Payment tracking](Payment-Tracking#payment-ids-and-duplicates)) and still has to be confirmed from a real report at structure level.
+- **`Viesti` exists only** when the report is downloaded with [Henkilökohtaiset tiedot](Glossary#henkilökohtaiset-tiedot) selected. Without it the file is still recognised as a report and then rejected with a message that says how to download it again. The same holds for `Asiakkaan nimi`, which Maksuvalvonta needs. `PSP-viite` was observed in the report's header; its uniqueness per payment is taken from the Vipps MobilePay Report API documentation (see [Payment tracking](Payment-Tracking#payment-ids-and-duplicates)) and still has to be confirmed from a real report at structure level.
 - **Encoding:** UTF-8, possibly with a BOM; both are handled.
 - **Delimiter:** `,`. **Decimal separator:** `.` (`-133.60`). **Quoting:** fields may be quoted, and a quoted field can contain commas, doubled quotes (`""`) and line breaks (RFC 4180). A free-text `Viesti` can contain all of them.
 - **Dates:** `Kirjauspäivä` and `Suunniteltu maksupäivä` are `yyyy-mm-dd`.
@@ -141,7 +141,7 @@ The app does not read `Maksuratkaisu`, but it needs the short number column. Wit
 
 ## MS Forms registration export
 
-The Taxman reads one registration export per event: the responses of the event's MS Forms form, downloaded as an Excel workbook (`.xlsx`) or saved as CSV. Forms does not document the export's layout; this section describes what the reader assumes. The real Finnish headers are still to be checked at structure level ([When formats change](When-Formats-Change#step-2-inspect-the-new-file-without-personal-data)); the mapping only suggests roles, and the user chooses them anyway, so a small difference breaks nothing.
+Maksuvalvonta reads one registration export per event: the responses of the event's MS Forms form, downloaded as an Excel workbook (`.xlsx`) or saved as CSV. Forms does not document the export's layout; this section describes what the reader assumes. The real Finnish headers are still to be checked at structure level ([When formats change](When-Formats-Change#step-2-inspect-the-new-file-without-personal-data)); the mapping only suggests roles, and the user chooses them anyway, so a small difference breaks nothing.
 
 | Column (as assumed) | Typical content | Suggested role |
 |---|---|---|

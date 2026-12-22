@@ -112,7 +112,7 @@ Per sales point and bucket:
 
 **Fees come only from `Palkkiot vähennetty` rows.** A fee also appears per payment in the `Palkkio` column, but only the daily row moves the balance, and reading both would count the [palkkio](Glossary#palkkio) twice. Fees are not split by reference.
 
-The sales points are sorted by display name (Finnish collation), then by number. The name comes from the Link Generator's settings when the number matches, otherwise from the report.
+The sales points are sorted by display name (Finnish collation), then by number. The name comes from Maksulinkit's settings when the number matches, otherwise from the report.
 
 ### Reference split
 

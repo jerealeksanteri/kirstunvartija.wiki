@@ -4,6 +4,10 @@ The app works with Finnish bank and MobilePay files, and its users are Finnish t
 
 Row type names (`Toteutunut`, `Maksu suunniteltu`, …) are the values of the `Tyyppi` column in the Finnish MobilePay portal's report. Column names are listed on [File formats](File-Formats), not here.
 
+## Names in the code
+
+Until MobilePay Helper 1.2.0 the app and its tools had English names. The code keeps some of them: `taxman` is Maksuvalvonta, `bookkeeping` is Kirjanpito and `links` is Maksulinkit. The app identifier, the storage keys and the repository name also keep `mobilepay-helper` or its short form `mph`, because changing them would lose stored data or break links.
+
 ## Terms
 
 ### Henkilökohtaiset tiedot
@@ -36,7 +40,7 @@ The Finnish bookkeeping program the association uses ([kitsas.fi](https://kitsas
 
 ### lyhytnumero
 
-"Short number". The 5–6 digit MobilePay number of a sales point, shown in the report's `MSN/MobilePay-lyhytnumero` column. It is the key that ties the report, the settlement reference and the Link Generator's sales points together. The app strips leading zeros before comparing.
+"Short number". The 5–6 digit MobilePay number of a sales point, shown in the report's `MSN/MobilePay-lyhytnumero` column. It is the key that ties the report, the settlement reference and Maksulinkit's sales points together. The app strips leading zeros before comparing.
 
 ### Maksu suunniteltu
 
@@ -100,7 +104,7 @@ OP Financial Group, the association's bank. The app reads OP's account statement
 
 ### vakioviite
 
-"Standard reference". A Finnish reference number (viitenumero with a 7-3-1 check digit) that the bookkeeping uses for one income stream, for example one event. Kitsas issues them. The Link Generator puts it in the payment link's comment, so it comes back in the report's `Viesti`, and the app splits gross sales by it.
+"Standard reference". A Finnish reference number (viitenumero with a 7-3-1 check digit) that the bookkeeping uses for one income stream, for example one event. Kitsas issues them. Maksulinkit puts it in the payment link's comment, so it comes back in the report's `Viesti`, and the app splits gross sales by it.
 
 ### viite
 

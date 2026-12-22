@@ -22,7 +22,7 @@ npm run help:fixtures  # invented files for the guide's screenshots (see Testing
 
 ## Versioning
 
-The version lives in **one place**: `version` in [`package.json`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/package.json). `tauri.conf.json` reads it (`"version": "../package.json"`), `Cargo.toml` has a placeholder `0.0.0`, and the app imports it as `APP_VERSION` and shows it at the top of the user guide ("MobilePay Helper, versio 1.0.0"). A test checks that `APP_VERSION` equals `package.json`.
+The version lives in **one place**: `version` in [`package.json`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/package.json). `tauri.conf.json` reads it (`"version": "../package.json"`), `Cargo.toml` has a placeholder `0.0.0`, and the app imports it as `APP_VERSION` and shows it at the top of the user guide ("Kirstunvartija, versio 1.3.0"). A test checks that `APP_VERSION` equals `package.json`.
 
 A suggested convention (semantic versioning): `patch` for fixes, `minor` for new features or a changed file format the app now handles, `major` for changes that need the user to act (for example settings that must be reset).
 
@@ -41,20 +41,30 @@ git push --follow-tags   # the tag starts the Release workflow
    - Linux on `ubuntu-22.04` (an older glibc, so the AppImage and `.deb` run on more distributions), also `.rpm`;
    - Windows: `-setup.exe` and `.msi`.
 
-   The jobs upload to one **draft** release named "MobilePay Helper vX.Y.Z", whose Finnish release notes include the download table and the first-launch warnings.
+   The jobs upload to one **draft** release named "Kirstunvartija vX.Y.Z", whose Finnish release notes include the update instructions, the download table and the first-launch warnings.
 3. **Publish** (only for tags): once all builds succeed, `gh release edit … --draft=false --latest` makes the release public.
 
-Running the workflow by hand (Actions → Release → Run workflow) builds a draft only, for testing; nothing is published. Delete test drafts afterwards.
+Running the workflow by hand (Actions → Release → Run workflow) builds a draft only, for testing; nothing is published. The draft gets the tag name `test-vX.Y.Z`, because `tauri-action` uploads into any release that already has the tag, also a published one. To test an update, raise the version on the branch first with `npm version X.Y.Z --no-git-tag-version`; when that version is released, tag it with `npm version X.Y.Z --allow-same-version` instead of `minor` or `patch`. Delete test drafts afterwards.
 
 ### Unsigned builds
 
 The apps are not signed with paid certificates. macOS uses an ad-hoc signature (`"signingIdentity": "-"`), Windows and Linux are unsigned. So the first launch warns, and the release notes, the README and the user guide tell users what to do:
 
-- **macOS:** open once, dismiss the warning, then System Settings → Privacy & Security → Open Anyway. If macOS says the app is damaged: `xattr -cr "/Applications/MobilePay Helper.app"`.
+- **macOS:** open once, dismiss the warning, then System Settings → Privacy & Security → Open Anyway. If macOS says the app is damaged: `xattr -cr "/Applications/Kirstunvartija.app"`.
 - **Windows:** in SmartScreen, More info → Run anyway.
 - **Linux:** make the AppImage executable (`chmod +x`), or install the `.deb` / `.rpm`.
 
 If these texts change, change them in all three places.
+
+### Values that must not change
+
+Installed copies depend on three values in `tauri.conf.json`. Tests in `src/docs.test.ts` pin them.
+
+- **`identifier`** (`io.github.jerealeksanteri.mobilepay-helper`) names the folder where the app keeps its settings, saved links and decisions. A new identifier would start with empty data.
+- **`bundle.windows.wix.upgradeCode`** tells the `.msi` which installed app it replaces. The value is the one MobilePay Helper 1.2.0 was published with; without it Tauri would derive a new one from `productName`.
+- **`bundle.linux`** lists `mobile-pay-helper`, the package name of MobilePay Helper 1.2.0. Both packages install the same `/usr/bin/mobilepay-helper`, so the new one has to replace the old.
+
+The `-setup.exe`, the `.dmg` and the AppImage do not replace MobilePay Helper 1.2.0, so both apps stay on the computer until the user removes the old one. The Windows uninstaller offers to delete the app's data, and the two apps share it. That is why the user guide and the release notes warn about it.
 
 ## Publishing the wiki
 
