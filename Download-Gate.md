@@ -10,7 +10,7 @@
 
 This is the most important property of the app. The user imports the cleaned statement ([tiliote](Glossary#tiliote)) into [Kitsas](Glossary#kitsas) and enters the voucher lines by hand. A MobilePay row removed from the statement without a matching bank line on a voucher ([tosite](Glossary#tosite)) would make that money disappear from the books without any error anywhere: the statement would import fine, the vouchers would balance, and only the bank balance at the year end would disagree, months later. The gate makes this impossible by construction.
 
-The gate is computed in `bookkeep()` in [`index.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/index.ts):
+The gate is computed in `bookkeep()` in [`index.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/index.ts):
 
 ```ts
 const removed = statement.rows.filter((r) => r.kind === 'mobilepay');
@@ -86,7 +86,7 @@ A voucher attachment exists only when the gate is open, and it contains the orig
 
 ## Tests
 
-In [`index.test.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/index.test.ts):
+In [`index.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/index.test.ts):
 
 - `opens the gate only when removed rows equal the voucher net` (a normal month and a January with a cross-year weekly settlement)
 - `closes the gate for a mid-period report start`, `… for a missing report`, `… for a difference`

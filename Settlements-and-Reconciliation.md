@@ -1,6 +1,6 @@
 # Settlements and reconciliation
 
-This page follows the MobilePay report rows from parsing to voucher lines. The code is in [`settlements.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/settlements.ts) (ledgers and periods) and [`reconcile.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/reconcile.ts) (matching, totals, voucher lines, the year boundary). All amounts are integer cents.
+This page follows the MobilePay report rows from parsing to voucher lines. The code is in [`settlements.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/settlements.ts) (ledgers and periods) and [`reconcile.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/reconcile.ts) (matching, totals, voucher lines, the year boundary). All amounts are integer cents.
 
 In short: the rows of each sales point ([myyntipaikka](Glossary#myyntipaikka)) are put in order by the saldo chain, joined across files, and cut into settlement periods at every payout row. Each payout ([tilitys](Glossary#tilitys)) on the [OP](Glossary#op) statement ([tiliote](Glossary#tiliote)) is matched to its period by reference. The matched periods are summed per sales point into balanced voucher lines, and rows from an earlier year go to their own section.
 

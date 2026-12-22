@@ -9,7 +9,7 @@ Re-serialising would risk changing what [Kitsas](Glossary#kitsas) or an auditor 
 
 ## Byte ranges from the CSV reader
 
-[`readCsv`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/csv.ts) records for every record (the header too) `byteStart` and `byteEnd` in the original bytes. `byteEnd` is exclusive and **includes the record's line terminator** (LF or CRLF), or nothing if the file ends without one.
+[`readCsv`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/csv.ts) records for every record (the header too) `byteStart` and `byteEnd` in the original bytes. `byteEnd` is exclusive and **includes the record's line terminator** (LF or CRLF), or nothing if the file ends without one.
 
 - With a BOM, the first record starts at byte 3. The BOM belongs to no record.
 - Blank lines are not records; their bytes fall between records.
@@ -20,7 +20,7 @@ The test `records byte ranges that slice back to the original record` slices eve
 
 ## Cleaned statement
 
-[`cleanStatement(bytes, table, removeRecords)`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/clean.ts) returns the original bytes with the byte ranges of the removed records cut out. Nothing else is touched: the header, every other row, the BOM, blank lines, the encoding, the line endings and the presence or absence of a final newline stay as they were.
+[`cleanStatement(bytes, table, removeRecords)`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/clean.ts) returns the original bytes with the byte ranges of the removed records cut out. Nothing else is touched: the header, every other row, the BOM, blank lines, the encoding, the line endings and the presence or absence of a final newline stay as they were.
 
 ```
 original:  [BOM][header⏎][row 1⏎][MobilePay row⏎][row 2⏎][MobilePay row]
@@ -31,13 +31,13 @@ The one adjustment is at the end. If the original file did not end with a newlin
 
 Only rows recognised as `mobilepay` are removed ([Recognition rules](Recognition-Rules#mobilepay-rows-on-the-statement)). The file name is `<original name without extension>-ilman-mobilepay.csv`, for example `tiliote-ilman-mobilepay.csv`; a name without an extension just gets the suffix.
 
-Tests in [`clean.test.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/clean.test.ts): only the given records go and every other byte stays (on a Windows-1252 file with CRLF line endings); a missing final newline is kept when the last record is removed; nothing removed gives identical bytes; a BOM and blank lines survive. `index.test.ts` checks the cleaned statement of a whole run.
+Tests in [`clean.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/clean.test.ts): only the given records go and every other byte stays (on a Windows-1252 file with CRLF line endings); a missing final newline is kept when the last record is removed; nothing removed gives identical bytes; a BOM and blank lines survive. `index.test.ts` checks the cleaned statement of a whole run.
 
 ## Voucher attachment
 
 The attachment replaces the whole MobilePay report as the attachment of a sales point's [Tuonti-tosite](Glossary#tuonti-tosite) in Kitsas. It holds exactly the background of the voucher: the report's header line and every row of the sales point's settlements on this statement (sales, refunds, fees, other rows and the `Maksu suunniteltu` rows). In January this includes the previous year's rows of a cross-year settlement, because they belong to the same settlement.
 
-It is built per sales point by [`buildAttachment`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/attachment.ts) from the periods matched to the statement (statuses `ok`, `difference` or `check`; the gate being open means all are `ok`), the parsed report files and the statement's date range.
+It is built per sales point by [`buildAttachment`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/attachment.ts) from the periods matched to the statement (statuses `ok`, `difference` or `check`; the gate being open means all are `ok`), the parsed report files and the statement's date range.
 
 1. **Collect rows per source file.** Each `ReportRow` knows its file (`source`) and byte range. The rows of all periods are grouped by file, in the order in which the files first appear in the settlements, and de-duplicated by `byteStart`. Rows that overlapping reports share were already reduced to one copy when the ledger was built, so each row appears once, taken from the file the ledger used.
 2. **Compare the headers** of all files used (see [Different headers](#different-headers)).
@@ -67,4 +67,4 @@ The button is on the sales point's card under "Summat myyntipaikoittain", or on 
 
 ### Tests
 
-[`attachment.test.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/attachment.test.ts) covers: header and rows byte for byte; newest-first order kept; a combined report filtered to one sales point; overlapping reports giving each row once; a file ending without a line break; exactly one LF or CRLF at a seam; the unterminated row's own line ending; mixed headers refused; the file name; names and phones kept in the copied rows. [`index.test.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/index.test.ts) checks that the attachment's sums equal the voucher ([Download gate](Download-Gate#the-attachment-follows-the-same-rule)), that a cross-year settlement includes the previous-year rows, that file indices stay aligned when failed or unknown files come first, and that there are no attachments while the gate is closed.
+[`attachment.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/attachment.test.ts) covers: header and rows byte for byte; newest-first order kept; a combined report filtered to one sales point; overlapping reports giving each row once; a file ending without a line break; exactly one LF or CRLF at a seam; the unterminated row's own line ending; mixed headers refused; the file name; names and phones kept in the copied rows. [`index.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/index.test.ts) checks that the attachment's sums equal the voucher ([Download gate](Download-Gate#the-attachment-follows-the-same-rule)), that a cross-year settlement includes the previous-year rows, that file indices stay aligned when failed or unknown files come first, and that there are no attachments while the gate is closed.

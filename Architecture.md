@@ -65,11 +65,11 @@ src-tauri/                  Desktop shell: tauri.conf.json, capabilities/default
 
 ## Domain and UI are separate
 
-Everything that decides something lives in [`src/domain/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/src/domain). These modules are pure functions: no DOM, no storage, no clock, no randomness except new ids in `settings.ts`. They take bytes or plain values and return plain objects, so every rule can be tested with Vitest in a node environment.
+Everything that decides something lives in [`src/domain/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src/domain). These modules are pure functions: no DOM, no storage, no clock, no randomness except new ids in `settings.ts`. They take bytes or plain values and return plain objects, so every rule can be tested with Vitest in a node environment.
 
-[`src/ui/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/src/ui) only renders those objects and wires events. The UI never computes a sum or a status itself. One deliberate exception: the UI decides which strings are hidden in print (`.bk-private`), because that is presentation.
+[`src/ui/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src/ui) only renders those objects and wires events. The UI never computes a sum or a status itself. One deliberate exception: the UI decides which strings are hidden in print (`.bk-private`), because that is presentation.
 
-User-facing text is Finnish and lives where it is produced: domain messages in the domain modules, UI labels in the UI modules. Every user-facing message is also explained in the user guide, and [`src/docs.test.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/docs.test.ts) checks that (see [Development](Development)).
+User-facing text is Finnish and lives where it is produced: domain messages in the domain modules, UI labels in the UI modules. Every user-facing message is also explained in the user guide, and [`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) checks that (see [Development](Development)).
 
 ## Data flow in Kirjanpito
 
@@ -91,8 +91,8 @@ flowchart LR
   att --> res
 ```
 
-1. [`ui/bookkeeping/view.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/bookkeeping/view.ts) reads each dropped or picked file into a `Uint8Array` and keeps a list of entries (name, bytes, detected kind). The same file name again replaces the old entry. A second statement replaces the first only after a `confirm()`.
-2. On every add or remove, the view calls `runBookkeeping(entries, settings.bookkeeping, settings.salesPoints)` in [`domain/bookkeeping/index.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/index.ts) and re-renders everything from the result. Nothing is cached between runs.
+1. [`ui/bookkeeping/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/bookkeeping/view.ts) reads each dropped or picked file into a `Uint8Array` and keeps a list of entries (name, bytes, detected kind). The same file name again replaces the old entry. A second statement replaces the first only after a `confirm()`.
+2. On every add or remove, the view calls `runBookkeeping(entries, settings.bookkeeping, settings.salesPoints)` in [`domain/bookkeeping/index.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/index.ts) and re-renders everything from the result. Nothing is cached between runs.
 3. `runBookkeeping` reads every file with `readCsv`, detects its kind from the header ([Recognition rules](Recognition-Rules#file-kind)), parses the first statement and every report, and records a `FileStatus` per file. A file that throws becomes `Tiedostoa ei voitu lukea CSV-tiedostona.`
 4. Without a usable statement it returns `result: null` and the notice `Lisää OP:n tiliote.` Without reports it still reconciles (every MobilePay row is then "missing") and adds the notice `Lisää MobilePayn raportit.`
 5. Otherwise `bookkeep()` builds the ledgers, reconciles, evaluates the [download gate](Download-Gate), and only when the gate is open produces the cleaned statement and the attachments.
@@ -107,23 +107,23 @@ interface BookkeepingRun {
 }
 ```
 
-`BookkeepingResult` extends the `Reconciliation` from [`reconcile.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/reconcile.ts) (matches, current and previous-year totals, settlements not on the statement, unpaid rows, suspects, ledger errors, counts, notices, rows needing action) with the statement summary, the duplicate count, `cleaned` and `attachments` (both `null` while the gate is closed), the `gate`, `removedCents` and `voucherNetCents`. A future export to [Kitsas](Glossary#kitsas) would start from the same object: `voucher` on each sales point's totals already holds the lines.
+`BookkeepingResult` extends the `Reconciliation` from [`reconcile.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/reconcile.ts) (matches, current and previous-year totals, settlements not on the statement, unpaid rows, suspects, ledger errors, counts, notices, rows needing action) with the statement summary, the duplicate count, `cleaned` and `attachments` (both `null` while the gate is closed), the `gate`, `removedCents` and `voucherNetCents`. A future export to [Kitsas](Glossary#kitsas) would start from the same object: `voucher` on each sales point's totals already holds the lines.
 
 ### Memory only
 
-File contents and results exist only in the view's closure. [`main.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/main.ts) calls `bookkeepingView.close()`, which drops them, on every route change except to Kirjanpito itself and to the user guide (so the user can read the guide mid-task and come back). The "Tyhjennä" button drops them too. A generation counter makes a file read that finishes after a reset be ignored.
+File contents and results exist only in the view's closure. [`main.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/main.ts) calls `bookkeepingView.close()`, which drops them, on every route change except to Kirjanpito itself and to the user guide (so the user can read the guide mid-task and come back). The "Tyhjennä" button drops them too. A generation counter makes a file read that finishes after a reset be ignored.
 
 The report's customer name and phone columns are never read into `ReportRow`; they exist only as raw bytes, which the voucher attachment copies.
 
 ## Maksuvalvonta
 
-Maksuvalvonta follows the same pattern: [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/taxman/view.ts) keeps the dropped files, the registration tables and the selected events in its closure and calls `runTaxman` in [`domain/taxman/index.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/index.ts) on every change. `main.ts` calls `taxmanView.close()` on every route change except to Maksuvalvonta and to the guide; "Tyhjennä" drops the files but keeps the selection.
+Maksuvalvonta follows the same pattern: [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/taxman/view.ts) keeps the dropped files, the registration tables and the selected events in its closure and calls `runTaxman` in [`domain/taxman/index.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/index.ts) on every change. `main.ts` calls `taxmanView.close()` on every route change except to Maksuvalvonta and to the guide; "Tyhjennä" drops the files but keeps the selection.
 
 Unlike Kirjanpito, Maksuvalvonta persists something: the manual decisions (which contain registrants' e-mails or names) and the per-event column mappings, in `localStorage` under `mph-taxman-v1`, until the event is marked checked. They never go into the settings file. It also reads the report's customer name, from its own column setting, into its own payment model; Kirjanpito's `ReportRow` stays without it. The data flow, the matching rules and the storage lifecycle are on [Payment tracking](Payment-Tracking).
 
 ## Routing
 
-[`routing.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/routing.ts) maps the URL hash to a route; [`main.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/main.ts) shows exactly one `<main>` per route.
+[`routing.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/routing.ts) maps the URL hash to a route; [`main.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/main.ts) shows exactly one `<main>` per route.
 
 | Hash | View | `<main>` id |
 |---|---|---|
@@ -138,17 +138,17 @@ Unlike Kirjanpito, Maksuvalvonta persists something: the manual decisions (which
 
 Without stored settings (first launch, or stored settings that no longer validate), every route shows the settings view in setup mode, and the top bar hides the Settings and guide links. Saving the settings goes to `#/`.
 
-The user guide is [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/docs/kayttoohje.md), imported with Vite's `?raw` and rendered by [`ui/help/render.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/help/render.ts) with `marked` (pinned exactly). `headingSlug` follows GitHub's anchor rule, so `[x](#heading)` works on GitHub and becomes `#/ohje/heading` in the app; `../public/ohje/x.png` becomes `ohje/x.png`; a blockquote becomes a notice box; external links open in the system browser.
+The user guide is [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md), imported with Vite's `?raw` and rendered by [`ui/help/render.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/help/render.ts) with `marked` (pinned exactly). `headingSlug` follows GitHub's anchor rule, so `[x](#heading)` works on GitHub and becomes `#/ohje/heading` in the app; `../public/ohje/x.png` becomes `ohje/x.png`; a blockquote becomes a notice box; external links open in the system browser.
 
 ## Tauri shell and platform differences
 
-The desktop app is the web build inside a Tauri 2 window ([`src-tauri/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/src-tauri)).
+The desktop app is the web build inside a Tauri 2 window ([`src-tauri/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src-tauri)).
 
-- [`tauri.conf.json`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src-tauri/tauri.conf.json): the version is read from `../package.json`; the window has `dragDropEnabled: false`, because otherwise Tauri swallows file drops and the drop zone never sees them; a strict CSP allows only the app's own scripts and styles.
-- [`capabilities/default.json`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src-tauri/capabilities/default.json): the save dialog, writing the chosen file, and opening URLs only under `https://mobilepay.fi/*` and `https://github.com/jerealeksanteri/mobilepay-helper/*`. A new external link in the guide needs its URL added here, or it will not open on the desktop.
-- [`src/lib.rs`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src-tauri/src/lib.rs): registers the dialog, fs and opener plugins, and the log plugin in debug builds only.
+- [`tauri.conf.json`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/tauri.conf.json): the version is read from `../package.json`; the window has `dragDropEnabled: false`, because otherwise Tauri swallows file drops and the drop zone never sees them; a strict CSP allows only the app's own scripts and styles.
+- [`capabilities/default.json`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/capabilities/default.json): the save dialog, writing the chosen file, and opening URLs only under `https://mobilepay.fi/*` and `https://github.com/jerealeksanteri/kirstunvartija/*`. A new external link in the guide needs its URL added here, or it will not open on the desktop.
+- [`src/lib.rs`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/src/lib.rs): registers the dialog, fs and opener plugins, and the log plugin in debug builds only.
 
-All differences between browser and desktop are in [`services/platform.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/services/platform.ts):
+All differences between browser and desktop are in [`services/platform.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/platform.ts):
 
 | Function | Browser | Desktop |
 |---|---|---|

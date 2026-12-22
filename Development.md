@@ -4,8 +4,8 @@ How changes are made in this repository. Setup and commands are on [Build and re
 
 ## Rules
 
-1. **Documentation is updated in the same pull request as the feature.** That means the user guide [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/docs/kayttoohje.md) (Finnish, for the treasurer) and this wiki in `docs/wiki/` (English, for developers). A pull request that changes behaviour, a message, a setting, a default or a file format without changing the docs is not finished. If nothing needs to change, say so in the pull request.
-2. **A new user-facing message goes into the guide and into `MESSAGES`** in [`src/docs.test.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/docs.test.ts). See [User-facing messages](#user-facing-messages).
+1. **Documentation is updated in the same pull request as the feature.** That means the user guide [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md) (Finnish, for the treasurer) and this wiki in `docs/wiki/` (English, for developers). A pull request that changes behaviour, a message, a setting, a default or a file format without changing the docs is not finished. If nothing needs to change, say so in the pull request.
+2. **A new user-facing message goes into the guide and into `MESSAGES`** in [`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts). See [User-facing messages](#user-facing-messages).
 3. **No real data.** The repository is public. No real sales point numbers or names, IBANs, the merchant id, payers' names, amounts or screenshots from real files, anywhere: code, tests, fixtures, docs, issues, commit messages. Use the sales points 12345, 23456 and 34567, the customer "Testi Asiakas", the test IBAN `FI21 1234 5600 0007 85` and invented names such as "Esimerkkiyhdistys ry". When a real file must be examined, use the structure-only approach on [When formats change](When-Formats-Change#step-2-inspect-the-new-file-without-personal-data). The docs test rejects real-looking numbers in the guide and the wiki, but not in code or images, so look.
 4. **No commit trailers.** Commit messages are plain sentences in the style of the history ("Add the voucher attachment download to the sales point cards"), without `feat:`-style prefixes and without trailers such as `Co-Authored-By:` or "Generated with …". Never override the commit author; it comes from the repository's git configuration.
 5. **Checks pass at every commit:** `npm run typecheck && npm test && npm run build`.
@@ -17,7 +17,7 @@ Work on a branch and open a pull request to `main`; CI runs the checks. The pull
 - "Käyttöohje ja wiki päivitetty (tai ei tarvetta)": the guide and the wiki are updated, or nothing needed updating;
 - "Ei oikeaa dataa": no real data.
 
-Larger features start with a design spec and an implementation plan in [`docs/superpowers/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/docs/superpowers) (in Finnish). The specs record the decisions and their reasons, for example why the app splits the year per row or why it does not copy anything from [Kitsas](Glossary#kitsas); read the relevant one before changing a rule.
+Larger features start with a design spec and an implementation plan in [`docs/superpowers/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/docs/superpowers) (in Finnish). The specs record the decisions and their reasons, for example why the app splits the year per row or why it does not copy anything from [Kitsas](Glossary#kitsas); read the relevant one before changing a rule.
 
 ## User-facing messages
 
@@ -39,4 +39,4 @@ The test cannot find messages you forgot to list, so step 3 is a rule, not a saf
 - **Byte fidelity.** Output files are cut from the original bytes, never re-serialised ([Byte-exact outputs](Byte-Exact-Outputs)).
 - **TypeScript strict,** with `noUncheckedIndexedAccess`, `noUnusedLocals` and `verbatimModuleSyntax`.
 - **UI:** reuse the existing classes in `src/styles/components.css` and the icons in the sprite in `index.html`; colours only from `tokens.css` (light and dark); check the layout at 390 px. Downloads and external links go through `services/platform.ts`, and a new external URL also needs the desktop's opener allow-list in `src-tauri/capabilities/default.json`.
-- **Wiki links:** other pages as `Page-Name.md` or `Page-Name.md#heading-slug`, source code as absolute `https://github.com/jerealeksanteri/mobilepay-helper/blob/main/<path>` URLs, images in `docs/wiki/images/` as `images/<name>.png`. Diagrams can be Mermaid code blocks. Link the first mention of a [Glossary](Glossary) term on each page to its entry. The docs test checks all of this.
+- **Wiki links:** other pages as `Page-Name.md` or `Page-Name.md#heading-slug`, source code as absolute `https://github.com/jerealeksanteri/kirstunvartija/blob/main/<path>` URLs, images in `docs/wiki/images/` as `images/<name>.png`. Diagrams can be Mermaid code blocks. Link the first mention of a [Glossary](Glossary) term on each page to its entry. The docs test checks all of this.

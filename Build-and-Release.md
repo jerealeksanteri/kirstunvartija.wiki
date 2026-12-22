@@ -22,7 +22,7 @@ npm run help:fixtures  # invented files for the guide's screenshots (see Testing
 
 ## Versioning
 
-The version lives in **one place**: `version` in [`package.json`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/package.json). `tauri.conf.json` reads it (`"version": "../package.json"`), `Cargo.toml` has a placeholder `0.0.0`, and the app imports it as `APP_VERSION` and shows it at the top of the user guide ("Kirstunvartija, versio 1.3.0"). A test checks that `APP_VERSION` equals `package.json`.
+The version lives in **one place**: `version` in [`package.json`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/package.json). `tauri.conf.json` reads it (`"version": "../package.json"`), `Cargo.toml` has a placeholder `0.0.0`, and the app imports it as `APP_VERSION` and shows it at the top of the user guide ("Kirstunvartija, versio 1.3.0"). A test checks that `APP_VERSION` equals `package.json`.
 
 A suggested convention (semantic versioning): `patch` for fixes, `minor` for new features or a changed file format the app now handles, `major` for changes that need the user to act (for example settings that must be reset).
 
@@ -33,7 +33,7 @@ npm version patch        # or minor / major: bumps package.json, commits and tag
 git push --follow-tags   # the tag starts the Release workflow
 ```
 
-[`release.yml`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/.github/workflows/release.yml) runs on a `v*` tag:
+[`release.yml`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/workflows/release.yml) runs on a `v*` tag:
 
 1. **Test** (Ubuntu): `npm ci`, typecheck, tests, and a check that the tag equals `v` + the `package.json` version. A tag made by hand that does not match fails here; always tag with `npm version`.
 2. **Build**, three jobs in parallel (`fail-fast: false`), each with `tauri-apps/tauri-action`:
@@ -68,7 +68,7 @@ The `-setup.exe`, the `.dmg` and the AppImage do not replace MobilePay Helper 1.
 
 ## Publishing the wiki
 
-The wiki's source is [`docs/wiki/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/docs/wiki) in the repository; the GitHub wiki is only its published copy. Page names are the file names (`File-Formats.md` becomes the page File-Formats), `Home.md` is the front page and `_Sidebar.md` the sidebar. Edits made in the browser are overwritten by the next publish.
+The wiki's source is [`docs/wiki/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/docs/wiki) in the repository; the GitHub wiki is only its published copy. Page names are the file names (`File-Formats.md` becomes the page File-Formats), `Home.md` is the front page and `_Sidebar.md` the sidebar. Edits made in the browser are overwritten by the next publish.
 
 The workflow `.github/workflows/wiki.yml` publishes it:
 
@@ -89,8 +89,8 @@ After the first publish, or after a change to the publishing, check the wiki: th
 The workflow pushes with `${{ secrets.WIKI_TOKEN || github.token }}`: the secret if it exists, otherwise the workflow's own `GITHUB_TOKEN` with `contents: write`. Whether `GITHUB_TOKEN` may push to the wiki repository is checked on the first publish. If the push is refused (an authentication or 403 error in the push step), create the secret:
 
 1. On GitHub, open your account's Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.
-2. Name it (for example "mobilepay-helper wiki"), choose an expiry, and set the resource owner to the repository's owner.
-3. Repository access: Only select repositories → `mobilepay-helper`.
+2. Name it (for example "kirstunvartija wiki"), choose an expiry, and set the resource owner to the repository's owner.
+3. Repository access: Only select repositories → `kirstunvartija`.
 4. Permissions → Repository permissions → Contents: Read and write. Nothing else is needed.
 5. Generate the token and copy it.
 6. In the repository: Settings → Secrets and variables → Actions → New repository secret, name `WIKI_TOKEN`, paste the token.
@@ -102,4 +102,4 @@ The token expires; note the date, and renew the secret before it does. When it h
 
 ## Continuous integration
 
-[`ci.yml`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/.github/workflows/ci.yml) runs `npm ci`, typecheck, tests and the web build on every push to `main` and every pull request, with read-only permissions. A newer run for the same branch cancels the older one.
+[`ci.yml`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/workflows/ci.yml) runs `npm ci`, typecheck, tests and the web build on every push to `main` and every pull request, with read-only permissions. A newer run for the same branch cancels the older one.

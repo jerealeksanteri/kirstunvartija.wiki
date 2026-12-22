@@ -21,4 +21,4 @@
 - [When formats change](When-Formats-Change)
 - [Development](Development)
 
-[Source code](https://github.com/jerealeksanteri/mobilepay-helper) · [User guide (Finnish)](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/docs/kayttoohje.md)
+[Source code](https://github.com/jerealeksanteri/kirstunvartija) · [User guide (Finnish)](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md)

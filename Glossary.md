@@ -6,7 +6,7 @@ Row type names (`Toteutunut`, `Maksu suunniteltu`, …) are the values of the `T
 
 ## Names in the code
 
-Until MobilePay Helper 1.2.0 the app and its tools had English names. The code keeps some of them: `taxman` is Maksuvalvonta, `bookkeeping` is Kirjanpito and `links` is Maksulinkit. The app identifier, the storage keys and the repository name also keep `mobilepay-helper` or its short form `mph`, because changing them would lose stored data or break links.
+Until MobilePay Helper 1.2.0 the app and its tools had English names. The code keeps some of them: `taxman` is Maksuvalvonta, `bookkeeping` is Kirjanpito and `links` is Maksulinkit. The app identifier and the storage keys keep `mobilepay-helper` or its short form `mph`, because changing them would lose stored data; the package names and the settings file's `app` field keep it too. The repository was called `mobilepay-helper` until 1.3.0. GitHub redirects the old address, which 1.3.0 and earlier versions link to, as long as no new repository takes that name.
 
 ## Terms
 

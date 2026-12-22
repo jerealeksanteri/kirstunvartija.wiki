@@ -13,7 +13,7 @@ Kirstunvartija is a small desktop and web app for Finnish associations. It has t
   - builds a per-sales-point voucher attachment from the original report rows.
 - **Maksuvalvonta** checks which of an event's registrants have paid: it matches an MS Forms registration export to the MobilePay report and the statement's incoming transfers, assigns only certain pairs automatically, and lists the rest for the treasurer to decide, with copyable e-mail lists and reminder messages ([Payment tracking](Payment-Tracking)).
 
-The user is the association's treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)), who is not a programmer and uses the app once a month and after each event's due date. Their guide is in Finnish, in the repository at [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/docs/kayttoohje.md), and inside the app at `#/ohje`.
+The user is the association's treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)), who is not a programmer and uses the app once a month and after each event's due date. Their guide is in Finnish, in the repository at [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md), and inside the app at `#/ohje`.
 
 This wiki is for the developer who maintains the app. It explains the rules the code follows, the file formats it depends on, and the promise it keeps: **a MobilePay row leaves the statement only when the same money is on a voucher line** ([Download gate](Download-Gate)).
 

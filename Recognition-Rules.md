@@ -6,7 +6,7 @@ The guiding rule from the design: **when the app does not recognise something, i
 
 ## File kind
 
-[`detectKind`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/index.ts) looks only at the header. The file name is never used.
+[`detectKind`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/index.ts) looks only at the header. The file name is never used.
 
 1. All ten statement columns present → an [OP](Glossary#op) statement ([tiliote](Glossary#tiliote)).
 2. Otherwise, all report columns except `Viesti` present → a MobilePay report. `Viesti` is left out on purpose: a report downloaded without [Henkilökohtaiset tiedot](Glossary#henkilökohtaiset-tiedot) is still recognised, so the user gets the precise instruction instead of "unknown file".
@@ -34,7 +34,7 @@ The view detects the kind as soon as a file is read, so that a second statement 
 
 ## MobilePay rows on the statement
 
-[`parseStatement`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/statement.ts) gives each row one of three kinds:
+[`parseStatement`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/statement.ts) gives each row one of three kinds:
 
 | Kind | Condition | What happens |
 |---|---|---|
@@ -68,7 +68,7 @@ The [tilitysviite](Glossary#tilitysviite) ties a statement row to its settlement
 | `(?<paiva>\d{6})` | The payout date as `DDMMYY`. Optional group. |
 | `\d$` | The check digit (not validated) |
 
-Rules in [`bookkeeping/settings.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/settings.ts):
+Rules in [`bookkeeping/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/settings.ts):
 
 - The pattern is a JavaScript `RegExp` without flags, tested against the reference **with all whitespace removed**, regardless of the comparison settings below.
 - The `myyntipaikka` group, with leading zeros removed (`00012345` → `12345`), is the sales point ([myyntipaikka](Glossary#myyntipaikka)) the messages name.
@@ -87,7 +87,7 @@ If the merchant changes the reference format in the MobilePay portal, the patter
 
 ## Report rows
 
-[`parseReport`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/report.ts) reads only these columns into a `ReportRow`: `Myyntipaikka`, `MSN/MobilePay-lyhytnumero`, `Kirjauspäivä`, `Tyyppi`, `Summa`, `Saldo`, `Viesti`, `Tilaustunnus/Viite` and `Suunniteltu maksupäivä`. Cells are trimmed. The customer name and phone columns, `Palkkio` and `Nettosumma` are never read.
+[`parseReport`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/report.ts) reads only these columns into a `ReportRow`: `Myyntipaikka`, `MSN/MobilePay-lyhytnumero`, `Kirjauspäivä`, `Tyyppi`, `Summa`, `Saldo`, `Viesti`, `Tilaustunnus/Viite` and `Suunniteltu maksupäivä`. Cells are trimmed. The customer name and phone columns, `Palkkio` and `Nettosumma` are never read.
 
 - **Sales point:** the [lyhytnumero](Glossary#lyhytnumero) without leading zeros.
 - **Row type:** `Tyyppi`, trimmed and lower-cased, is looked up among the seven configured names (also lower-cased). A match gives `sale`, `refund`, `fees`, `payout`, `topUp`, `creditNote` or `correction`; anything else is `unknown`, and the raw name is kept for messages and voucher lines. Two settings may not share a name (validation refuses it), because the later one would win.
@@ -105,7 +105,7 @@ In blocking messages the sales point is written as `Name (12345)` when a name is
 
 ## Vakioviite in a payment's message
 
-A sale ([Toteutunut](Glossary#toteutunut) row) counts as paid with a [vakioviite](Glossary#vakioviite) when its whole `Viesti`, with all whitespace removed, is a valid Finnish reference number: 4–20 digits whose last digit is the 7-3-1 check digit of the others (`isReference` in [`reference.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/reference.ts), the same check Maksulinkit uses). So `1834` and `18 34` count; `Viite 1834`, `1834 pikkujoulut` and `1835` (wrong check digit) do not, and fall under "Myynti ilman viitettä". Maksulinkit puts the bare reference in the payment link's comment and can lock it, which is why this strict rule works for payments made through its links.
+A sale ([Toteutunut](Glossary#toteutunut) row) counts as paid with a [vakioviite](Glossary#vakioviite) when its whole `Viesti`, with all whitespace removed, is a valid Finnish reference number: 4–20 digits whose last digit is the 7-3-1 check digit of the others (`isReference` in [`reference.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/reference.ts), the same check Maksulinkit uses). So `1834` and `18 34` count; `Viite 1834`, `1834 pikkujoulut` and `1835` (wrong check digit) do not, and fall under "Myynti ilman viitettä". Maksulinkit puts the bare reference in the payment link's comment and can lock it, which is why this strict rule works for payments made through its links.
 
 How the split is used is on [Settlements and reconciliation](Settlements-and-Reconciliation#reference-split).
 

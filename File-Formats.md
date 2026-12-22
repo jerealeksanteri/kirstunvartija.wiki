@@ -6,7 +6,7 @@ Every column name on this page is a setting (see [Settings](Settings)). The name
 
 ## How both files are read
 
-[`csv.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/csv.ts) reads both kinds the same way; the code never asks which kind a file is before reading it.
+[`csv.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/csv.ts) reads both kinds the same way; the code never asks which kind a file is before reading it.
 
 | Aspect | Rule in the code |
 |---|---|
@@ -19,7 +19,7 @@ Every column name on this page is a setting (see [Settings](Settings)). The name
 | Header | The first record. Names are trimmed; matching is case-insensitive and ignores a BOM. Column order does not matter, and extra columns are ignored. |
 | Byte ranges | Every record keeps `byteStart`/`byteEnd` in the original bytes, the line terminator included. See [Byte-exact outputs](Byte-Exact-Outputs). |
 
-Values are parsed in [`values.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/values.ts), into integer cents and ISO dates:
+Values are parsed in [`values.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/values.ts), into integer cents and ISO dates:
 
 - **Amounts:** optional `+` or `-`, digits, optionally grouped in threes with a space or a no-break space, then optionally `.` or `,` and one or two decimals. `+0,9` becomes 90 cents, `-12,50` −1 250 cents and `-133.60` −13 360 cents. Anything else (`1.234,50`, `12,345`, text, an empty cell) is unreadable.
 - **Dates:** `dd.mm.yyyy` (two-digit day and month) or `yyyy-mm-dd`, the latter optionally followed by ` hh:mm:ss`. The date must exist in the calendar. Either form is accepted in either file.
@@ -47,7 +47,7 @@ All ten columns must be present for the file to count as a statement; Kirjanpito
 
 - **Encoding:** not verified; the design spec records it as unconfirmed. The code tries UTF-8 and falls back to Windows-1252, and the cleaned statement keeps the original bytes either way.
 - **Line endings and the final newline:** whatever the file has. The cleaned statement keeps them byte for byte.
-- **A MobilePay payout row** has `Selitys` `VIITESIIRTO`, the payer `VIPPS MOBILEPAY AS,` and a positive amount. Its `Viite` is the report's tilitysviite without the leading zero, grouped in fives from the right: `02` + the 8-digit short number + `001` + `DDMMYY` + a check digit becomes `2000 12345 001DD MMYYC` for sales point 12345. (The wiki's real-data test forbids writing a concrete grouped example; [`fixtures.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/fixtures.ts) builds them with `mobilePayRef`.) Its `Viesti` holds the instant transfer details, the payer's reference and "Alkuperäinen maksaja: Vipps MobilePay"; the app does not read it.
+- **A MobilePay payout row** has `Selitys` `VIITESIIRTO`, the payer `VIPPS MOBILEPAY AS,` and a positive amount. Its `Viite` is the report's tilitysviite without the leading zero, grouped in fives from the right: `02` + the 8-digit short number + `001` + `DDMMYY` + a check digit becomes `2000 12345 001DD MMYYC` for sales point 12345. (The wiki's real-data test forbids writing a concrete grouped example; [`fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/fixtures.ts) builds them with `mobilePayRef`.) Its `Viesti` holds the instant transfer details, the payer's reference and "Alkuperäinen maksaja: Vipps MobilePay"; the app does not read it.
 - **The bank's booking date** of a payout comes after MobilePay's payout row: one day later in the observed example, and Vipps MobilePay says the transfer can take days depending on the bank networks and the agreed payout delay. So a payout scheduled on 31 December can be on January's statement.
 - **An outgoing payment to Vipps MobilePay** (paying a [saldon korotus](Glossary#saldon-korotus) invoice) has the same payer name but an ordinary invoice reference, so it is not a payout (see [Recognition rules](Recognition-Rules)).
 
@@ -181,5 +181,5 @@ Checked on 17 December 2026; each link was opened and is about the topic named.
 - Vipps MobilePay Developer Docs, [Overview of the settlement process](https://developer.vippsmobilepay.com/docs/APIs/report-api/api-guide/settlement-process/): the ledger balance, `payout-scheduled` resetting it to zero, negative balances and top-up invoices.
 - Vipps MobilePay Help Centre, [Muutoksia raportteihin 12. tammikuuta 2027](https://help.vippsmobilepay.com/fi-FI/articles/report-changes-january-2027): the column rename above.
 - Kitsas documentation, [Kitsaan ohjeet](https://kitsas.fi/docs/), in particular [Tiliotteen kirjaaminen](https://kitsas.fi/docs/kirjaus/tiliote/) and [Vientien tuominen CSV-tiedostosta](https://kitsas.fi/docs/kirjaus/tuonti/).
-- Observed in real exports (no data committed): the OP statement's columns and formats, the Finnish report's column names, `Tyyppi` values, encoding, delimiter, quoting and number format, and the trailing comma in the payer name. These observations are also recorded in the design spec [`2026-12-16-mobilepay-helper-design.md`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/docs/superpowers/specs/2026-12-16-mobilepay-helper-design.md) (section "Lähdetiedostot").
+- Observed in real exports (no data committed): the OP statement's columns and formats, the Finnish report's column names, `Tyyppi` values, encoding, delimiter, quoting and number format, and the trailing comma in the payer name. These observations are also recorded in the design spec [`2026-12-16-mobilepay-helper-design.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/superpowers/specs/2026-12-16-mobilepay-helper-design.md) (section "Lähdetiedostot").
 - Not found: a public OP document describing the online bank's CSV export, and a public Vipps MobilePay page listing the Finnish `Tyyppi` names. Treat both as observations that can change.

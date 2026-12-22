@@ -13,9 +13,9 @@ npm run typecheck            # tsc --noEmit (strict, noUncheckedIndexedAccess)
 npm run build                # typecheck + production build
 ```
 
-A change is ready when `npm run typecheck && npm test && npm run build` passes. [CI](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/.github/workflows/ci.yml) runs exactly these on every push to `main` and every pull request (Node 24, `npm ci`). The release workflow runs typecheck and tests again before building.
+A change is ready when `npm run typecheck && npm test && npm run build` passes. [CI](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/workflows/ci.yml) runs exactly these on every push to `main` and every pull request (Node 24, `npm ci`). The release workflow runs typecheck and tests again before building.
 
-The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/vite.config.ts) (`include: ['src/**/*.test.ts']`, `environment: 'node'`). Tests import Markdown and images through Vite (`?raw`, `import.meta.glob`), not through Node's file system.
+The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/vite.config.ts) (`include: ['src/**/*.test.ts']`, `environment: 'node'`). Tests import Markdown and images through Vite (`?raw`, `import.meta.glob`), not through Node's file system.
 
 ## What each test file covers
 
@@ -51,7 +51,7 @@ The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksan
 | `settings.test.ts` | The defaults and the bilingual templates, tolerant parsing, the effective sales point and its notice (a never-chosen one is not a replacement), validation |
 | `index.test.ts` | `runTaxman` end to end: a whole event, without OP, without MobilePay, without any file, unknown files, events that are not ready, unselected events, stored decisions |
 
-All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/fixtures.ts) (see [Fixtures](#fixtures)) and invented names only.
+All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/fixtures.ts) (see [Fixtures](#fixtures)) and invented names only.
 
 ### The rest
 
@@ -66,7 +66,7 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 
 ## The documentation test
 
-[`src/docs.test.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/docs.test.ts) keeps the user guide and this wiki in step with the app.
+[`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) keeps the user guide and this wiki in step with the app.
 
 - **`covers every user-facing message`:** every fragment in `MESSAGES` must appear in `docs/kayttoohje.md`. The list holds a stable fragment of every message the app shows (blocks, warnings, notices, field errors, error toasts). It does not discover new messages by itself; adding the fragment is part of adding a message ([Development](Development#user-facing-messages)).
 - **The guide's structure:** it opens with "Miksi tämä sovellus on olemassa?" and the "Käytä omalla harkinnalla" notice (a blockquote that links to the Issues page and the licence).
@@ -76,25 +76,25 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 - **The wiki:**
   - exactly the planned pages exist, and `Home.md` starts with the overwrite warning;
   - every `Page.md` / `Page.md#anchor` / `#anchor` link resolves to a page and a heading slug, and every `images/…` file exists;
-  - every link to `https://github.com/jerealeksanteri/mobilepay-helper/blob/main/<path>` (or `tree/main`) names a file or folder that exists, so source links do not rot silently;
+  - every link to `https://github.com/jerealeksanteri/kirstunvartija/blob/main/<path>` (or `tree/main`) names a file or folder that exists, so source links do not rot silently;
   - the sidebar lists every page;
   - on every page except the Glossary and the sidebar, the first mention of each [Glossary](Glossary) term (outside headings and code) is a link to that term.
 - **No real-looking data** in the guide or the wiki: every isolated run of 5–6 digits must be 12345, 23456 or 34567, and the only IBAN is the test IBAN `FI21 1234 5600 0007 85`. Write amounts with a decimal comma and dates with dots so they never look like a sales point number.
 
 ## The wiki link rewrite
 
-[`scripts/wiki-links.test.sh`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/scripts/wiki-links.test.sh) checks [`scripts/wiki-links.sh`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/scripts/wiki-links.sh), which turns `Page.md` and `Page.md#anchor` links into wiki links and leaves absolute, `mailto:`, `images/` and in-page links alone. Run it with `bash scripts/wiki-links.test.sh`. The wiki workflow runs it before every publish.
+[`scripts/wiki-links.test.sh`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/scripts/wiki-links.test.sh) checks [`scripts/wiki-links.sh`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/scripts/wiki-links.sh), which turns `Page.md` and `Page.md#anchor` links into wiki links and leaves absolute, `mailto:`, `images/` and in-page links alone. Run it with `bash scripts/wiki-links.test.sh`. The wiki workflow runs it before every publish.
 
 ## Fixtures
 
-[`src/domain/bookkeeping/fixtures.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/fixtures.ts) builds files as bytes, with invented data only:
+[`src/domain/bookkeeping/fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/fixtures.ts) builds files as bytes, with invented data only:
 
 - `opCsv(rows, { eol, encoding, trailingEol })`: an OP statement with the ten columns, `;`-separated, optionally CRLF, Windows-1252 or without a final newline.
 - `mpCsv(rows, { bom, newestFirst, quoteAll, omit })`: a MobilePay report with the 21 columns, `,`-separated, RFC 4180 quoting where needed; options for a BOM, reversed order, quoting every field and leaving columns out (for example `Viesti`).
 - `ledger(salesPoint, days, { name, payoutEvery })`: a consistent ledger: each day's sales, refunds and extra rows, one fee row per day (30 cents per sale), and a payout after every `payoutEvery` days when the balance is positive (otherwise after the next day that ends positive). Every row has a correct `Saldo`. The customer is always "Testi Asiakas".
 - `mobilePayRef(salesPoint, isoDate)`: the default reference in its report form and its grouped bank form (with a fixed check digit, since nothing validates it).
 
-[`src/domain/taxman/fixtures.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/fixtures.ts) adds Maksuvalvonta's builders:
+[`src/domain/taxman/fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/fixtures.ts) adds Maksuvalvonta's builders:
 
 - `formsXlsx(header, rows, { inlineStrings, richText, numbers, emptyTrailingRows, sheetPath })`: a Forms-like XLSX built with fflate's `zipSync` (shared or inline strings, rich text with a phonetic run, numeric cells, a sheet at another path);
 - `formsCsv(header, rows, { encoding, delimiter })`: the same as CSV, UTF-8 or Windows-1252;
@@ -107,9 +107,9 @@ Use only the sales points 12345, 23456 and 34567 in tests and fixtures.
 
 ## Help fixtures and the guide's screenshots
 
-The screenshots in [`public/ohje/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/public/ohje) are made from invented files, so they can be retaken whenever the UI changes.
+The screenshots in [`public/ohje/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/public/ohje) are made from invented files, so they can be retaken whenever the UI changes.
 
-`npm run help:fixtures -- [out-dir]` runs [`scripts/help-fixtures.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/scripts/help-fixtures.ts) with `tsx` and writes these files to `out-dir` (default `./help-fixtures/`, which is git-ignored; never commit it):
+`npm run help:fixtures -- [out-dir]` runs [`scripts/help-fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/scripts/help-fixtures.ts) with `tsx` and writes these files to `out-dir` (default `./help-fixtures/`, which is git-ignored; never commit it):
 
 - `tiliote.csv`: a December 2026 statement with the payouts of three sales points (12345 Tapahtumat and 23456 Kioski weekly, 34567 Jäsenmaksut every two weeks) and a few ordinary rows;
 - `mobilepay-raportti.csv`: one combined report starting eight days before December, so December's first settlements are complete;

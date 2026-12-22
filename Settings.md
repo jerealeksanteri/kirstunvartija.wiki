@@ -2,7 +2,7 @@
 
 Settings are entered on first launch and edited at `#/asetukset`. They hold the association's details, the sales points, the accent colour, the payment instruction template, the bookkeeping rules and Maksuvalvonta's settings. This page concentrates on the bookkeeping part, which Kirjanpito depends on, and Maksuvalvonta's part.
 
-Code: [`domain/settings.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/settings.ts) (the whole model, the settings file), [`domain/bookkeeping/settings.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/settings.ts) (bookkeeping defaults, validation, parsing), [`domain/taxman/settings.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/settings.ts) (Maksuvalvonta's defaults, validation, parsing), [`ui/settings-view.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/settings-view.ts) (the form), [`services/storage.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/services/storage.ts) and [`config.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/config.ts) (storage).
+Code: [`domain/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/settings.ts) (the whole model, the settings file), [`domain/bookkeeping/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/settings.ts) (bookkeeping defaults, validation, parsing), [`domain/taxman/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/settings.ts) (Maksuvalvonta's defaults, validation, parsing), [`ui/settings-view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/settings-view.ts) (the form), [`services/storage.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/storage.ts) and [`config.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/config.ts) (storage).
 
 ## The bookkeeping section
 
@@ -50,7 +50,7 @@ Every name is compared with the files trimmed and case-insensitively. All OP col
 
 What each one does is on [Recognition rules](Recognition-Rules) and [File formats](File-Formats). Note that the report's customer name and phone column names are not settings: they are fixed in `report.ts`, because they are only used to keep personal data out of the de-duplication key.
 
-The test `has the documented defaults` in [`settings.test.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/bookkeeping/settings.test.ts) pins these values.
+The test `has the documented defaults` in [`settings.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/settings.test.ts) pins these values.
 
 ### Validation
 

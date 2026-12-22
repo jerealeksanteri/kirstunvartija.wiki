@@ -2,11 +2,11 @@
 
 Maksuvalvonta is the app's third tool, at `#/maksuvalvonta`. The treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)) selects events whose due date has passed, drops the MobilePay report, optionally the [OP](Glossary#op) statement ([tiliote](Glossary#tiliote)), and one MS Forms registration export per event. The tool matches every registration ([ilmoittautuminen](Glossary#ilmoittautuminen)) to the payments and says who has paid, who has not, and which payments need a person to decide.
 
-The design spec is [`2026-12-17-the-taxman-design.md`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/docs/superpowers/specs/2026-12-17-the-taxman-design.md) (Finnish). This page describes the rules as built, including the refinements made during implementation.
+The design spec is [`2026-12-17-the-taxman-design.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/superpowers/specs/2026-12-17-the-taxman-design.md) (Finnish). This page describes the rules as built, including the refinements made during implementation.
 
 The guiding rule: **a wrong "paid" is the worst failure.** A wrong "unpaid" is noticed when the person replies to the reminder; a wrong "paid" silently loses the money. So only certain pairs are assigned automatically, and everything else is a suggestion or a list.
 
-Code: [`src/domain/taxman/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/src/domain/taxman) (pure functions, tested) and [`src/ui/taxman/`](https://github.com/jerealeksanteri/mobilepay-helper/tree/main/src/ui/taxman) (rendering only). Kirjanpito is not changed: Maksuvalvonta reuses its CSV reader, file detection and parsers, and reads its extra columns from the same records.
+Code: [`src/domain/taxman/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src/domain/taxman) (pure functions, tested) and [`src/ui/taxman/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src/ui/taxman) (rendering only). Kirjanpito is not changed: Maksuvalvonta reuses its CSV reader, file detection and parsers, and reads its extra columns from the same records.
 
 ## Data flow
 
@@ -26,10 +26,10 @@ flowchart LR
   match --> res["TaxmanRun: files, notices, one EventResult per event"]
 ```
 
-1. [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/taxman/view.ts) groups the saved links into events ([`events.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/events.ts)) and shows the selection and the download range.
+1. [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/taxman/view.ts) groups the saved links into events ([`events.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/events.ts)) and shows the selection and the download range.
 2. Payment files go into one shared drop zone; each selected event has its own registration drop target, so a file never has to be guessed to an event. The pickers offer `.csv` and `.xlsx`/`.csv`, but every dropped or picked file is passed to the readers, so a wrong file shows its message (`Tuntematon tiedosto. …` in the file list, or the unreadable-registration message) instead of vanishing. A registration file is read once, when it is dropped, and its mapping is taken from storage or suggested.
-3. On every change the view calls `runTaxman` in [`index.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/index.ts) with the selected events, the payment files, the registration tables and mappings, all saved links, the stored decisions, the settings and today's date. Nothing is cached between runs. When the payment files contained identical rows, the file list says `N päällekkäistä riviä ohitettu.` (`TaxmanRun.duplicates`).
-4. `runTaxman` reads the payment files, builds each event's registrants, calls `matchEvents` in [`match.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/match.ts) and collects the run-level notices.
+3. On every change the view calls `runTaxman` in [`index.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/index.ts) with the selected events, the payment files, the registration tables and mappings, all saved links, the stored decisions, the settings and today's date. Nothing is cached between runs. When the payment files contained identical rows, the file list says `N päällekkäistä riviä ohitettu.` (`TaxmanRun.duplicates`).
+4. `runTaxman` reads the payment files, builds each event's registrants, calls `matchEvents` in [`match.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/match.ts) and collects the run-level notices.
 
 ```ts
 interface TaxmanRun {
@@ -43,7 +43,7 @@ interface TaxmanRun {
 
 Without any usable payment file the run stops with `Lisää MobilePayn raportti tai OP:n tiliote.` An event without a registration file (`Lisää tapahtuman ilmoittautumiset.`), with an unreadable one, or with a mapping that is not ready (`Valitse sarakkeille roolit, niin maksut tarkistetaan.`) is "not ready": it gets a card with the reason, its payments are listed as paid without registering, and it takes part in nothing else.
 
-Like Kirjanpito, file contents, registrants and results live only in the view's closure. [`main.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/main.ts) calls `taxmanView.close()` on every route change except to Maksuvalvonta itself and to the user guide. "Tyhjennä" drops the files but keeps the selection and the decisions.
+Like Kirjanpito, file contents, registrants and results live only in the view's closure. [`main.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/main.ts) calls `taxmanView.close()` on every route change except to Maksuvalvonta itself and to the user guide. "Tyhjennä" drops the files but keeps the selection and the decisions.
 
 ## Events from saved links
 
@@ -63,7 +63,7 @@ An event is a [vakioviite](Glossary#vakioviite). `groupEvents(links, today)` gro
 
 An unchecked event is selectable only when it has a due date before today; otherwise its `blockedReason` is `Ei eräpäivää – lisää eräpäivä Maksulinkeissä.` or `Eräpäivä ei ole vielä mennyt.` Links without a reference are listed separately with `Ei vakioviitettä – ei voi tarkistaa.` Events are sorted by due date (none last), then by reference (shorter first, then lexically).
 
-The saved link model ([`domain/saved-link.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/saved-link.ts)) gained `id`, `start` and `status` for this:
+The saved link model ([`domain/saved-link.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/saved-link.ts)) gained `id`, `start` and `status` for this:
 
 - `start` is the date the payment instruction was sent; empty in the form means the save date. It may not be after `due` (`Aloituspäivä ei voi olla eräpäivän jälkeen.`).
 - Re-saving the same link (`isSameLink`: same URL, event and due date) keeps its `id` and `status` and updates `start`.
@@ -74,7 +74,7 @@ The saved link model ([`domain/saved-link.ts`](https://github.com/jerealeksanter
 
 ## Reading the payment files
 
-[`payments.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/payments.ts) turns the OP and MobilePay files into one list of `TaxPayment`:
+[`payments.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/payments.ts) turns the OP and MobilePay files into one list of `TaxPayment`:
 
 ```ts
 interface TaxPayment {
@@ -106,11 +106,11 @@ Each file is read with Kirjanpito's `readCsv`, `detectKind`, `parseStatement` an
 | MobilePay refund with a PSP reference | `mp:refund:<PSP-viite>` |
 | MobilePay row without one | `mp#<fnv1a of Kirjanpito's ReportRow.key>` (every field except the name and phone) |
 
-The row type is part of the MobilePay id because the Vipps MobilePay documentation says a refund has its own PSP reference but does not say it never equals a capture's. Rows with the same id are the same payment: overlapping reports and statements are counted once. Decisions refer to these ids, so they survive a run with a different date range. `fnv1a` is in [`hash.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/hash.ts).
+The row type is part of the MobilePay id because the Vipps MobilePay documentation says a refund has its own PSP reference but does not say it never equals a capture's. Rows with the same id are the same payment: overlapping reports and statements are counted once. Decisions refer to these ids, so they survive a run with a different date range. `fnv1a` is in [`hash.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/hash.ts).
 
 ## Registration files and the XLSX reader
 
-[`registrations.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/registrations.ts) reads a registration file into a `Sheet` (`{ header, rows }`, all strings):
+[`registrations.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/registrations.ts) reads a registration file into a `Sheet` (`{ header, rows }`, all strings):
 
 - a zip file (`PK\x03\x04`) is read as XLSX;
 - a non-zip file named `.csv` is read with `readCsv`;
@@ -119,7 +119,7 @@ The row type is part of the MobilePay id because the Vipps MobilePay documentati
 
 Duplicate header names get a suffix (`Nimi`, `Nimi (2)`), and blank rows are dropped.
 
-[`xlsx.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/xlsx.ts) is a small synchronous reader on top of fflate's `unzipSync` (pinned at 0.8.3). It has no DOM: `DOMParser` is not available in the node tests, and the domain does not use the DOM, so XML is read with a few regular-expression scanners.
+[`xlsx.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/xlsx.ts) is a small synchronous reader on top of fflate's `unzipSync` (pinned at 0.8.3). It has no DOM: `DOMParser` is not available in the node tests, and the domain does not use the DOM, so XML is read with a few regular-expression scanners.
 
 - **The first sheet:** the first `<sheet>` in `xl/workbook.xml`, its `r:id` resolved through `xl/_rels/workbook.xml.rels` (so a sheet file not called `sheet1.xml` works).
 - **Cells:** shared strings (`t="s"`, from `xl/sharedStrings.xml`), inline strings (`inlineStr`), formula strings (`str`), booleans (`b`, as `TRUE`/`FALSE`) and numbers (as written). Rich text runs (`<r><t>`) are concatenated and phonetic runs (`<rPh>`) skipped. XML entities, numeric ones included, and Excel's `_xHHHH_` escapes are decoded.
@@ -130,7 +130,7 @@ The internal `XlsxError` messages never reach the user; any failure becomes the 
 
 ## Column mapping
 
-The mapping (`FormMapping` in [`mapping.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/mapping.ts)) gives each header a role and, for price columns, each distinct value an amount in cents.
+The mapping (`FormMapping` in [`mapping.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/mapping.ts)) gives each header a role and, for price columns, each distinct value an amount in cents.
 
 | Role | Meaning |
 |---|---|
@@ -175,7 +175,7 @@ The flag matters only for an event with two or more prices.
 
 ## Matching
 
-[`match.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/match.ts) decides which registrant each payment belongs to. One payment goes to at most one registrant; a registrant can have several payments, which are added up.
+[`match.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/match.ts) decides which registrant each payment belongs to. One payment goes to at most one registrant; a registrant can have several payments, which are added up.
 
 ### Which payments take part
 
@@ -185,7 +185,7 @@ The flag matters only for an event with two or more prices.
 
 ### References in free text
 
-`findReferences(text, known)` in [`references.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/references.ts) finds known references in a payment's texts (MobilePay `Viesti`; OP `Viite` and `Viesti`, joined):
+`findReferences(text, known)` in [`references.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/references.ts) finds known references in a payment's texts (MobilePay `Viesti`; OP `Viite` and `Viesti`, joined):
 
 1. Runs of digit groups separated by single spaces or no-break spaces (`\d+(?:[  ]\d+)*`).
 2. Every contiguous sub-sequence of groups in a run is joined and stripped of leading zeros, and kept if it is a known reference. So `18 34` and `1834 2026` find `1834`, but a longer number such as `9918340` does not.
@@ -205,7 +205,7 @@ How many references were found decides the path:
 
 ### Names and tiers
 
-[`names.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/names.ts) turns a name into a set of words: lower-cased, accents removed (`NFD`, combining marks dropped, so ä → a and é → e), split on anything that is not `a`–`z` (punctuation, digits and hyphens split: Anna-Liisa → anna, liisa), de-duplicated and sorted. Word order, case and extra words in the payer's name do not matter, because the registrant's words must be found in the payer's words, not the other way round.
+[`names.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/names.ts) turns a name into a set of words: lower-cased, accents removed (`NFD`, combining marks dropped, so ä → a and é → e), split on anything that is not `a`–`z` (punctuation, digits and hyphens split: Anna-Liisa → anna, liisa), de-duplicated and sorted. Word order, case and extra words in the payer's name do not matter, because the registrant's words must be found in the payer's words, not the other way round.
 
 A payment has two payer sources: the payer's name and the words of its message (references and digits drop out). A registrant's name sources are compared with both, its payer source only with the payer's name; the best tier wins.
 
@@ -313,7 +313,7 @@ type Decision =
   | { type: 'resolveRegistrant'; registrantId: string; note: string };
 ```
 
-Decisions are stored per event reference. `addDecision` in [`store.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/store.ts) keeps them consistent:
+Decisions are stored per event reference. `addDecision` in [`store.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/store.ts) keeps them consistent:
 
 - `assign` removes every other `assign` and `resolvePayment` of the same payment (in all events) and the `reject` of the same pair in this event;
 - `reject` removes the `assign` or `reject` of the same pair in this event;
@@ -345,17 +345,17 @@ An automatically assigned payment can be corrected with "Ei kuulu tälle" next t
 | Message templates, event sales point, column names | No | Settings | Yes |
 | Links' `id`, `start`, `status` | No | Saved links (`mph-saved-links-v1`) | No (links are never exported) |
 
-`mph-taxman-v1` holds `{ version: 1, decisions: { <ref>: Decision[] }, mappings: { <ref>: FormMapping } }`. `parseState` is tolerant: an unknown version gives an empty state, and malformed decisions or roles are dropped one by one. Access goes through `loadTaxmanState`/`storeTaxmanState` in [`services/storage.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/services/storage.ts); `writeJson` returns `false` when `localStorage` is missing or throws, `storeTaxmanState` passes that on, and the UI then says `Päätöstä ei voitu tallentaa selaimeen.` or `Mäppäystä ei voitu tallentaa selaimeen.` and the in-memory state keeps working. The browser and the desktop app have separate storage, as for saved links.
+`mph-taxman-v1` holds `{ version: 1, decisions: { <ref>: Decision[] }, mappings: { <ref>: FormMapping } }`. `parseState` is tolerant: an unknown version gives an empty state, and malformed decisions or roles are dropped one by one. Access goes through `loadTaxmanState`/`storeTaxmanState` in [`services/storage.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/storage.ts); `writeJson` returns `false` when `localStorage` is missing or throws, `storeTaxmanState` passes that on, and the UI then says `Päätöstä ei voitu tallentaa selaimeen.` or `Mäppäystä ei voitu tallentaa selaimeen.` and the in-memory state keeps working. The browser and the desktop app have separate storage, as for saved links.
 
-Dropped files, registrant lists, payer names and results are never stored. Names, e-mails, messages, notes and mapping example values carry `.bk-private`, which [`print.css`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/styles/print.css) hides in print; nothing goes to the console.
+Dropped files, registrant lists, payer names and results are never stored. Names, e-mails, messages, notes and mapping example values carry `.bk-private`, which [`print.css`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/styles/print.css) hides in print; nothing goes to the console.
 
 ## Copy outputs
 
-[`messages.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/messages.ts) and [`ui/taxman/copy.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/ui/taxman/copy.ts):
+[`messages.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/messages.ts) and [`ui/taxman/copy.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/taxman/copy.ts):
 
 - **BCC line:** the unique, trimmed, lower-cased e-mails of the unpaid (or short) registrants, sorted, joined with `; `. Registrants without an e-mail are named under the button (`N maksamattomalla ei ole sähköpostia: …`), in a `.bk-private` span. Without a statement the unpaid BCC copy asks `… Kopioidaanko silti?` first.
 - **Unregistered list:** tab-separated with the header `Nimi`, `Summa`, `Päivä`, `Kanava`, `Viesti`; amounts in clipboard form (`1234,50`).
-- **Reminder and collection messages:** the templates from the settings (defaults in [`taxman/settings.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/taxman/settings.ts), Finnish and English), rendered as plain text with `renderPlainWith(template, values, MESSAGE_KEYS)` from [`template.ts`](https://github.com/jerealeksanteri/mobilepay-helper/blob/main/src/domain/template.ts). The keys are the payment instruction's plus `{nimi}`. At event level `{summa}` is the price or prices (`15,00 € / 20,00 €`) and `{nimi}` is empty; per person `{summa}` is the missing amount and `{nimi}` the display name. `{linkki}` is set only for a one-price event. A line or `[ … ]` part whose placeholder is empty is left out, so `Hei[ {nimi}],` works for both. A missing payment link is not an issue in these templates (`findTemplateIssues(t, MESSAGE_KEYS, false)`).
+- **Reminder and collection messages:** the templates from the settings (defaults in [`taxman/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/settings.ts), Finnish and English), rendered as plain text with `renderPlainWith(template, values, MESSAGE_KEYS)` from [`template.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/template.ts). The keys are the payment instruction's plus `{nimi}`. At event level `{summa}` is the price or prices (`15,00 € / 20,00 €`) and `{nimi}` is empty; per person `{summa}` is the missing amount and `{nimi}` the display name. `{linkki}` is set only for a one-price event. A line or `[ … ]` part whose placeholder is empty is left out, so `Hei[ {nimi}],` works for both. A missing payment link is not an issue in these templates (`findTemplateIssues(t, MESSAGE_KEYS, false)`).
 
 ## Future work
 
