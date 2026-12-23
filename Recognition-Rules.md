@@ -90,9 +90,17 @@ If the merchant changes the reference format in the MobilePay portal, the patter
 [`parseReport`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/report.ts) reads only these columns into a `ReportRow`: `Myyntipaikka`, `MSN/MobilePay-lyhytnumero`, `Kirjauspäivä`, `Tyyppi`, `Summa`, `Saldo`, `Viesti`, `Tilaustunnus/Viite` and `Suunniteltu maksupäivä`. Cells are trimmed. The customer name and phone columns, `Palkkio` and `Nettosumma` are never read.
 
 - **Sales point:** the [lyhytnumero](Glossary#lyhytnumero) without leading zeros.
-- **Row type:** `Tyyppi`, trimmed and lower-cased, is looked up among the seven configured names (also lower-cased). A match gives `sale`, `refund`, `fees`, `payout`, `topUp`, `creditNote` or `correction`; anything else is `unknown`, and the raw name is kept for messages and voucher lines. Two settings may not share a name (validation refuses it), because the later one would win.
+- **Row type:** `Tyyppi`, trimmed and lower-cased, is looked up among the seven configured names (also lower-cased). A match gives `sale`, `refund`, `fees`, `payout`, `topUp`, `creditNote` or `correction`; anything else is `unknown`, and the raw name is kept for messages and voucher lines. A report with rows but no `payout` row, and with named types that are not in the settings, gets a note ([below](#a-report-without-a-known-settlement)). Two settings may not share a name (validation refuses it), because the later one would win.
 - **De-duplication key:** every raw field of the record **except** the columns named `Asiakkaan nimi` and `Asiakkaan puhelinnumero`, or `Customer name` and `Customer phone number` in a report in English, joined with a unit separator. These names are fixed in the code, not settings. Two rows with the same key are the same row (see [joining files](Settlements-and-Reconciliation#joining-files)).
 - **Source:** the index of the report among the run's successfully parsed reports, and the record's byte range, for the [voucher attachment](Byte-Exact-Outputs#voucher-attachment).
+
+### A report without a known settlement
+
+When a report is read with row type names that do not match the settings, for example an English report with the Finnish names, none of its settlements is found: every payout on the statement becomes `missing`, and the blocking message asks for a report the user already has. `runBookkeeping` therefore sets `typesNote` on the report's `FileStatus` when it has no `payout` row and at least one unknown type with a name. The file list shows it below the file, with the link "Tarkista rivityypit asetuksista.":
+
+`Raportista ei löytynyt tilityksiä. Asetuksista puuttuu rivityyppi: <types>. Jos raportti on englanniksi tai MobilePay on nimennyt rivityypin uudelleen, kirjoita nimet kohtaan Asetukset → Kirjanpito → Rivityypit.`
+
+The file stays usable ("Luettu"), and the note changes no sum, match or gate reason. A report whose types are all known gets no note: nothing in it has been settled yet.
 
 ## Sales point names
 

@@ -15,6 +15,7 @@ The app is built to stop rather than guess, so a change usually shows up as one 
 | "Ei raportissa" for every payout, with reports present | The report-side `Tilaustunnus/Viite` no longer compares equal to the statement's `Viite` (format or comparison settings changed) |
 | Payouts listed under "Tunnistamattomat rivit" | The payer name or the statement explanation changed |
 | "Tuntematon rivityyppi" in a report | A new or renamed row type |
+| "Raportista ei löytynyt tilityksiä" below a report | A renamed payout row type, or a report in another language |
 | `Saldo ei täsmää …` or `Rivien järjestystä ei voi päätellä …` for untouched files | The order or the meaning of `Saldo` changed |
 | Garbled ä and ö in names | The encoding changed |
 

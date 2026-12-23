@@ -139,7 +139,7 @@ The return type is:
 
 ```ts
 interface BookkeepingRun {
-  files: FileStatus[];               // one per input file: kind, ok, rows, date range, sales points, error
+  files: FileStatus[];               // one per input file: kind, ok, rows, date range, sales points, error, note on unknown row types
   result: BookkeepingResult | null;  // null without a usable statement
   notice: string | null;             // 'Lisää OP:n tiliote.' / 'Lisää MobilePayn raportit.'
 }

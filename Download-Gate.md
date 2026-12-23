@@ -66,7 +66,7 @@ These are shown as warnings or information, and downloads stay available:
 - **Rows that only look like payouts** (`suspect`): they are not removed, so they need no voucher line.
 - **Files that could not be used** (unknown, unreadable, a second statement, a report without `Viesti`): they simply contribute nothing. If a settlement on the statement needed them, condition 2 blocks.
 - **A failed saldo chain** for a sales point with nothing on this statement.
-- **Unknown row types:** they are part of the settlement's sums, so the money still reconciles. They get a voucher line marked as needing action, and the summary lists them under "Vaatii toimenpiteen:".
+- **Unknown row types:** they are part of the settlement's sums, so the money still reconciles. They get a voucher line marked as needing action, and the summary lists them under "Vaatii toimenpiteen:". If the payout row's own type is unknown, no settlement is found and condition 2 blocks; the file list then [names the types](Recognition-Rules#a-report-without-a-known-settlement).
 - **Top-ups** ([saldon korotus](Glossary#saldon-korotus)), refunds, duplicates between overlapping reports, settlements of other months, rows not yet paid out, an incomplete period that is not on this statement, and a statement that spans several months.
 - **A voucher attachment that cannot be built** because the sales point's reports have different headers: only that attachment shows `Raportit ovat eri muodossa. Lataa myyntipaikan raportti yhtenä tiedostona, niin liite voidaan muodostaa.` instead of its button (see [Byte-exact outputs](Byte-Exact-Outputs#different-headers)).
 
