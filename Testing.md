@@ -1,6 +1,6 @@
 # Testing
 
-The tests are [Vitest](https://vitest.dev) unit tests in a node environment. They cover all of `src/domain/` (every rule on these wiki pages), the routing, the guide's Markdown rendering, and the documentation itself. The DOM views are not unit-tested; check UI changes in the running app (see [Build and release](Build-and-Release#development)).
+The tests are [Vitest](https://vitest.dev) unit tests in a node environment. They cover all of `src/domain/` (every rule on these wiki pages), startup and saving with a real SQLite database, the routing, the guide's Markdown rendering, and the documentation itself. The database bridge has its own tests in Rust. The DOM views are not unit-tested; check UI changes in the browser preview, and what depends on the desktop in [the desktop app](#checking-the-desktop-app).
 
 ## Running
 
@@ -11,9 +11,10 @@ npx vitest run src/domain/bookkeeping/reconcile.test.ts   # one file
 npx vitest run -t "saldo"    # tests whose name matches
 npm run typecheck            # tsc --noEmit (strict, noUncheckedIndexedAccess)
 npm run build                # typecheck + production build
+cargo test --manifest-path src-tauri/Cargo.toml -p kirstunvartija-db --locked   # the database bridge
 ```
 
-A change is ready when `npm run typecheck && npm test && npm run build` passes. [CI](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/workflows/ci.yml) runs exactly these on every push to `main` and every pull request (Node 24, `npm ci`). The release workflow runs typecheck and tests again before building.
+A change is ready when `npm run typecheck && npm test && npm run build` passes. [CI](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/workflows/ci.yml) runs these and the Rust tests on every push to `main` and every pull request (Node 24, `npm ci`). The release workflow runs typecheck and both kinds of tests again before building.
 
 The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/vite.config.ts) (`include: ['src/**/*.test.ts']`, `environment: 'node'`). Tests import Markdown and images through Vite (`?raw`, `import.meta.glob`), not through Node's file system.
 
@@ -39,15 +40,18 @@ The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksan
 
 | File | Covers |
 |---|---|
-| `events.test.ts` | Grouping links by reference (normalised), prices in cents, the name rule and its fallback, `linkUrl` only with one price, links without a reference or due date, selectability against today, the checked status, the order, the download range |
+| `events.test.ts` | Prices, sales points and `linkUrl` from the event's own links, titles with dates, the blocked reasons and selectability against today, the order, the download range, the sales points to download |
+| `own-event.test.ts` | Which event a payment date belongs to; the reasons that keep a payment from being automatic, and their order |
+| `same-reference.test.ts` | Several events on one [vakioviite](Glossary#vakioviite): the three rules, the sales point, not-ready and decided-elsewhere rules, used payments, and `every payment ends in exactly one place` over many combinations |
+| `lifecycle.test.ts` | Checking and reopening an event: the status, the removed decisions, which payments are remembered as used |
 | `payments.test.ts` | Incoming [OP](Glossary#op) payments with payer, message and archive id; outgoing rows and payouts skipped; record index = parsed row; `op#` and `mp#` ids; several statements; de-duplication; MobilePay sales and refunds, skipped and unknown types; the missing customer name column; unknown and unreadable files with Kirjanpito's messages; the coverage note; the sort order; `fnv1a` |
 | `xlsx.test.ts` | Shared and inline strings, rich text without phonetic runs, entities and `_xHHHH_` escapes, cells by reference and padding, formula strings, booleans and numbers, the first sheet through the relationships, empty rows, duplicate headers, namespace prefixes, non-zip and broken files |
 | `registrations.test.ts` | Joined and separate name sources, payer names, registrant ids and duplicate e-mails, the empty-name warning, added-up price columns, an unmapped (blank) answer never 0 € and a typed 0 €, readiness and the price confirmation, a Windows-1252 CSV read like the XLSX, duplicate CSV headers, unreadable files |
 | `mapping.test.ts` | Role suggestions from Finnish and English headers, login columns, the anonymous note, price column and price suggestions (never for a blank answer or 0 €), a single price, unconfirmed fresh suggestions, `completeMapping` and the confirmation, typed amounts not confirming (R21), role changes, `pricesComplete`, templates chosen by headers and never holding prices, the column preview |
 | `names.test.ts`, `references.test.ts` | Word sets (case, accents, digits, hyphens, duplicates); the certain, likely, weak and none tiers, a one-word name never certain; references inside text, not inside longer numbers, several found |
-| `match.test.ts` | The amount statuses; stage 1 (automatic only for a certain, unique pair with the own reference, ties, the amount rule, covered registrants); stage 2 (windows, OP price multiples, the unmatched list, other sales points); cross-assignment; decisions (assign, reject, resolve, undo, stale decisions, the smaller reference winning, a rejection preventing automatic assignment, the rejected list, conflicting decisions); totals, including the multi-reference and resolved payments beside received; several references; the same result in any input order |
+| `match.test.ts` | The amount statuses; stage 1 (automatic only for a certain, unique pair with the own reference, ties, the amount rule, covered registrants); stage 2 (windows, OP price multiples, the unmatched list, other sales points); cross-assignment; decisions (assign, reject, resolve, undo, stale decisions, the first event winning, a rejection preventing automatic assignment, the rejected list, conflicting decisions); totals, including the multi-reference and resolved payments beside received; several references; the same result in any input order |
 | `messages.test.ts` | The BCC line, the tab-separated list, registrants without e-mail, event and person message values |
-| `store.test.ts` | Adding, replacing and removing decisions; clearing one event; pruning unknown references; storing only price values with an amount, the confirmation and the suggested values; tolerant parsing, including legacy mappings and their automatic blank 0 €; the JSON round trip |
+| `store.test.ts` | Adding, replacing and removing decisions; clearing one event; two events of one reference kept apart; storing only price values with an amount, the confirmation and the suggested values; tolerant parsing, including legacy mappings and their automatic blank 0 €; the JSON round trip |
 | `settings.test.ts` | The defaults and the bilingual templates, tolerant parsing, the effective sales point and its notice (a never-chosen one is not a replacement), validation |
 | `index.test.ts` | `runTaxman` end to end: a whole event, without OP, without MobilePay, without any file, unknown files, events that are not ready, unselected events, stored decisions |
 
@@ -58,11 +62,49 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 | File | Covers |
 |---|---|
 | `src/domain/amount.test.ts`, `reference.test.ts`, `iban.test.ts`, `payment.test.ts`, `template.test.ts`, `instructions.test.ts`, `format.test.ts` | Maksulinkit: amounts, the 7-3-1 reference check digit, IBAN and BIC, the payment URL, the instruction template engine, the default instructions, formatting |
-| `src/domain/saved-link.test.ts` | Saved links: migrating old links (`id`, `start`, `status`), the start date check, re-saving keeping the id and status, `setStatus` |
-| `src/domain/settings.test.ts` | Settings validation; the settings file round trip, version 3 with Maksuvalvonta, version 2 and version 1 getting the defaults, files of the predecessor app, rejecting non-settings, no decisions in the file |
+| `src/domain/catalogue.test.ts` | Adding, changing, archiving and deleting vakioviitteet and events, every error text, attaching direct links, what goes with a deleted event, order and names |
+| `src/domain/links.test.ts` | What a link can be for, the form's fields from the target, saving the same link again, deleting and undoing, the saved list's rows |
+| `src/domain/transfer.test.ts` | The transfer file's vakioviitteet, events and links: the round trip, nothing from Maksuvalvonta in the file, every invalid row, merging without changing what is there |
+| `src/domain/legacy/saved-link.test.ts`, `group.test.ts`, `migrate.test.ts` | The move from the old version: reading old links, one event per reference, direct links, decisions and mappings under the event, what cannot be moved, the notice |
+| `src/services/startup.test.ts` | Every way to start: first launch, the move, each point where it can be interrupted, a missing, locked, newer or damaged database, the choices, the report |
+| `src/services/store.test.ts`, `queue.test.ts` | One update is one batch, the order of writes, failure and retry, memory and database equal afterwards |
+| `src/services/preview.test.ts` | The browser preview's data over a reload |
+| `src/services/db/db.test.ts`, `tauri.test.ts` | The schema, reading and writing every table, batches that run twice, rows that cannot be read; the calls to the bridge and its errors |
+| `src/ui/confirm.test.ts` | One question at a time; no source file uses the browser's own dialogs ([Architecture](Architecture#questions-to-the-user)) |
+| `src/ui/start-view.test.ts` | The start-up errors' texts and choices, opening the guide |
+| `src/ui/taxman/follow.test.ts` | When Maksuvalvonta shows a change of the store: at once, after an open form, or instead of a question |
+| `src/ui/references/rows.test.ts` | The order and texts of the Vakioviitteet page, the deletion question, where the focus goes |
+| `src/domain/settings.test.ts` | Settings validation; the transfer file's settings, version 4, versions 1–3 getting the defaults they lack, refusing newer versions, files of the predecessor app, rejecting non-settings, no decisions in the file |
 | `src/routing.test.ts` | Hash → route, including `#/ohje/<id>` |
 | `src/ui/help/render.test.ts` | GitHub-compatible heading slugs; link, image and blockquote rendering; the table of contents; `APP_VERSION` equals `package.json` |
 | `src/docs.test.ts` | The documentation, see below |
+
+### The database bridge
+
+The database tests above run the app's own SQL in a real SQLite, through `node:sqlite` ([`services/db/node.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/db/node.ts), tests only). That is why Node.js 22.13 is the oldest version that works.
+
+The Rust side has its tests in [`src-tauri/db/src/lib.rs`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/db/src/lib.rs): a failing batch is undone, a missing file is not created, a second opener is refused, a damaged file is left alone, deleted values do not stay on the disk, and development has its own file. They need Rust but not Tauri's system libraries.
+
+## Checking the desktop app
+
+Some things can be seen only in the desktop app: the real database, the lock, the start-up errors, the save dialog, questions. The app finds its data by its identifier, so a careless start can open the treasurer's real data.
+
+- **Never start a release build on a computer with real data.** It opens the real database, and on the first start it moves the old data.
+- **Never check the app with its own identifier there,** not even as a development build: the web view's storage may be the same.
+
+Use an isolated build instead:
+
+1. Serve the working copy on a port of its own: `npx vite --port 5287 --strictPort`. Restart Vite after code changes if file watching is off.
+2. Build with another identifier and another target folder:
+
+   ```sh
+   TAURI_CONFIG='{"identifier":"test.invalid.kv-isolated","build":{"devUrl":"http://localhost:5287"}}' \
+     cargo build --manifest-path src-tauri/Cargo.toml --target-dir <temporary folder>
+   ```
+
+3. Copy the built program to another name, so that it cannot be mistaken for the real app.
+4. Start the copy with `HOME` and `CFFIXED_USER_HOME` pointing to an empty folder.
+5. Before you use the app, check in the web inspector that `localStorage` is empty. If it is not, close the app: the isolation does not work.
 
 ## The documentation test
 
@@ -70,7 +112,8 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 
 - **`covers every user-facing message`:** every fragment in `MESSAGES` must appear in `docs/kayttoohje.md`. The list holds a stable fragment of every message the app shows (blocks, warnings, notices, field errors, error toasts). It does not discover new messages by itself; adding the fragment is part of adding a message ([Development](Development#user-facing-messages)).
 - **The guide's structure:** it opens with "Miksi tämä sovellus on olemassa?" and the "Käytä omalla harkinnalla" notice (a blockquote that links to the Issues page and the licence).
-- **The guide's links and images:** every `(#id)` link matches a heading slug, every image is an existing `../public/ohje/*.png`, and every "Ohje" link in `index.html` points to an existing section (`maksulinkit`, `kirjanpito`, `maksuvalvonta`).
+- **The guide's links and images:** every `(#id)` link matches a heading slug, every image is an existing `../public/ohje/*.png`, and every "Ohje" link in `index.html` points to an existing section (`maksulinkit`, `vakioviitteet`, `kirjanpito`, `maksuvalvonta`).
+- **The database in the guide:** "Tietosuoja" names the folder on every system and says that the database and its copy contain names.
 - **The names:** the guide, `index.html`, the app's sources (except comments in `src/domain/bookkeeping/`) and the wiki use the Finnish names. The guide may use the old app name only in its update section, and the wiki only as "MobilePay Helper 1.2.0".
 - **Updating from MobilePay Helper 1.2.0:** the values installed copies depend on ([Build and release](Build-and-Release#values-that-must-not-change)) the warning about deleting the data, which the guide and the release notes must give before they tell the user to remove the old app, and the separate tag name of a manual test build.
 - **The wiki:**
@@ -114,16 +157,20 @@ The screenshots in [`public/ohje/`](https://github.com/jerealeksanteri/kirstunva
 - `tiliote.csv`: a December 2026 statement with the payouts of three sales points (12345 Tapahtumat and 23456 Kioski weekly, 34567 Jäsenmaksut every two weeks) and a few ordinary rows;
 - `mobilepay-raportti.csv`: one combined report starting eight days before December, so December's first settlements are complete;
 - `mobilepay-raportti-kesken.csv`: the same, but sales point 12345 starts on 4 December, so its first December settlement is incomplete and the download is blocked;
-- for Maksuvalvonta, two invented events, 1834 "Pikkujoulut" (15,00 € / 20,00 €) and 1847 "Sitsit" (12,00 €): `taxman-mobilepay.csv` (the event payments of 12345 Tapahtumat), `taxman-tiliote.csv` (two transfers), `ilmoittautumiset-pikkujoulut.xlsx` and `ilmoittautumiset-sitsit.xlsx` (Forms-like exports), and `taxman-linkit.json` (the saved links to put into `localStorage`, see below).
+- for Maksuvalvonta, two invented events, 1834 "Pikkujoulut" (15,00 € / 20,00 €) and 1847 "Sitsit" (12,00 €): `taxman-mobilepay.csv` (the event payments of 12345 Tapahtumat), `taxman-tiliote.csv` (two transfers), `ilmoittautumiset-pikkujoulut.xlsx` and `ilmoittautumiset-sitsit.xlsx` (Forms-like exports), and `kirstunvartija-tiedot-esimerkkiyhdistys-ry.json` (a transfer file with the settings, the vakioviitteet, the events and the links, see below). It also has an event that is not due yet, two checked ones, one of them the previous year's Pikkujoulut on the same vakioviite, and a link without a vakioviite.
 
 The script is not covered by `npm run typecheck` (`tsconfig.json` includes only `src`); `tsx` strips its types without checking them.
 
 To retake the screenshots:
 
 1. Run `npm run help:fixtures` and `npm run dev`.
-2. In a clean browser profile (empty `localStorage`), complete the first-launch setup with: name "Esimerkkiyhdistys ry", IBAN `FI21 1234 5600 0007 85`, sales points 12345 "Tapahtumat", 23456 "Kioski" and 34567 "Jäsenmaksut". Choose the light theme.
-3. Use a 1280 px wide viewport and take the screenshots the guide uses: `aloitusvalikko.png` (start menu), `asetukset.png` (settings), `link-generator.png`, `kirjanpito-tiedostot.png` (after dropping `tiliote.csv` and `mobilepay-raportti.csv`), `kirjanpito-yhteenveto.png` (summary), `kirjanpito-myyntipaikka.png` (a sales point card), and `kirjanpito-estetty.png` (with `mobilepay-raportti-kesken.csv` instead).
-4. For Maksuvalvonta, put the saved links into storage before opening `#/maksuvalvonta`: in the browser console (or with the Playwright `browser_evaluate` tool) run `localStorage.setItem('mph-saved-links-v1', <contents of taxman-linkit.json>)` and reload. The script dates the events relative to the day it runs, so both due dates have passed. A link's `amount` must be a number (euros); a string makes the link silently dropped. Then select both events, drop `taxman-mobilepay.csv` and `taxman-tiliote.csv`, and drop each event's XLSX on its own target. Take `taxman-valinta.png` (the event list and the download range) and `taxman-mappays.png` (the Pikkujoulut mapping with the suggested prices, their "ehdotus" badges, "Vahvista summat" and the preview, before confirming). Then select **Vahvista summat** for Pikkujoulut (a two-price event is not checked before that) and take `taxman-tulokset.png` (the Pikkujoulut result card). Clear `mph-taxman-v1` first if an earlier session left decisions or mappings.
+2. Open the app in a new tab (the preview starts empty). On the first-launch page select **Tuo tiedot**, choose `kirstunvartija-tiedot-esimerkkiyhdistys-ry.json` and save. Choose the light theme. The script dates the events relative to the day it runs, so run it on the same day.
+3. Hide the preview notice, which the desktop app does not have, in the page only: `document.getElementById('preview-notice').style.display = 'none'`.
+4. Use a 1280 px wide viewport and take the screenshots the guide uses:
+   - `aloitusvalikko.png` (start menu), `asetukset.png` (settings) and `vakioviitteet.png` (the vakioviitteet and their events);
+   - `link-generator.png`: Tapahtumat, the target Pikkujoulut of this year, 15 €;
+   - `kirjanpito-tiedostot.png` (after dropping `tiliote.csv` and `mobilepay-raportti.csv`), `kirjanpito-yhteenveto.png` (summary), `kirjanpito-myyntipaikka.png` (a sales point card), and `kirjanpito-estetty.png` (with `mobilepay-raportti-kesken.csv` instead);
+   - for Maksuvalvonta, select Pikkujoulut and Sitsit, drop `taxman-mobilepay.csv` and `taxman-tiliote.csv`, and drop each event's XLSX on its own target. Give the Pikkujoulut column "Maksaja, jos eri" the role "Maksajan nimi". Take `taxman-valinta.png` (the event list and the download range) and `taxman-mappays.png` (the Pikkujoulut mapping with the suggested prices, their "ehdotus" badges, "Vahvista summat" and the preview, before confirming). Then select **Vahvista summat** for Pikkujoulut (a two-price event is not checked before that) and take `taxman-tulokset.png` (the Pikkujoulut result card).
 5. Keep each PNG at most 1280 px wide and ideally under 200 KB. Crop by sizing the viewport to the area you want: `sips -c` crops around the centre and ignores `--cropOffset`. `sips -Z 1280 <file>` scales down.
 6. Look at every image before committing: the tests check the Markdown for real-looking numbers, not the pixels.
 

@@ -6,7 +6,7 @@ Row type names (`Toteutunut`, `Maksu suunniteltu`, …) are the values of the `T
 
 ## Names in the code
 
-Until MobilePay Helper 1.2.0 the app and its tools had English names. The code keeps some of them: `taxman` is Maksuvalvonta, `bookkeeping` is Kirjanpito and `links` is Maksulinkit. The app identifier and the storage keys keep `mobilepay-helper` or its short form `mph`, because changing them would lose stored data; the package names and the settings file's `app` field keep it too. The repository was called `mobilepay-helper` until 1.3.0. GitHub redirects the old address, which 1.3.0 and earlier versions link to, as long as no new repository takes that name.
+Until MobilePay Helper 1.2.0 the app and its tools had English names. The code keeps some of them: `taxman` is Maksuvalvonta, `bookkeeping` is Kirjanpito and `links` is Maksulinkit. The app identifier and the storage keys keep `mobilepay-helper` or its short form `mph`, because changing them would lose stored data; the package names and the transfer file's `app` field keep it too. The repository was called `mobilepay-helper` until 1.3.0. GitHub redirects the old address, which 1.3.0 and earlier versions link to, as long as no new repository takes that name.
 
 ## Terms
 
@@ -68,7 +68,7 @@ OP Financial Group, the association's bank. The app reads OP's account statement
 
 ### ristikohdistus
 
-"Cross-assignment". In [Payment tracking](Payment-Tracking#cross-assignment), a payment that carries one selected event's vakioviite but whose payer matches a registrant of another selected event is suggested for that other event instead, with the reason `Maksussa on tapahtuman … viite.` It is never assigned automatically.
+"Cross-assignment". In [Payment tracking](Payment-Tracking#cross-assignment), a payment that belongs to one selected event but whose payer matches a registrant of another selected event is suggested for that other event instead, with the reason `Maksussa on tapahtuman … viite.`, or `Maksu tuli tapahtuman … aikana.` when both have the same vakioviite. It is never assigned automatically.
 
 ### saldon korotus
 
@@ -77,6 +77,10 @@ OP Financial Group, the association's bank. The app reads OP's account statement
 ### siirtosaamiset
 
 "Accrued receivables" across the year end. In January, a settlement paid out in January can contain December sales. With a calendar-year fiscal year, the December part belongs to the previous year's books as a receivable, and the January bank payment clears it. The app shows those rows in their own section.
+
+### tapahtuma
+
+"Event". Something the association collects payments for, for example this year's Christmas party. An event has a name, a start date, an optional due date and its payment links, and it belongs to one vakioviite. The same vakioviite can have an event every year; the start dates tell which event a payment belongs to. [Payment tracking](Payment-Tracking#events) checks one event's payments at a time or several together. In the code: `EventItem`.
 
 ### tiliote
 
@@ -104,7 +108,7 @@ OP Financial Group, the association's bank. The app reads OP's account statement
 
 ### vakioviite
 
-"Standard reference". A Finnish reference number (viitenumero with a 7-3-1 check digit) that the bookkeeping uses for one income stream, for example one event. Kitsas issues them. Maksulinkit puts it in the payment link's comment, so it comes back in the report's `Viesti`, and the app splits gross sales by it.
+"Standard reference". A Finnish reference number (viitenumero with a 7-3-1 check digit) that the bookkeeping uses for one income stream, for example the yearly Christmas party. It can be used again every year, for a new event. Kitsas issues them. Maksulinkit puts it in the payment link's comment, so it comes back in the report's `Viesti`, and the app splits gross sales by it.
 
 ### viite
 

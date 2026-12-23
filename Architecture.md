@@ -1,11 +1,11 @@
 # Architecture
 
-Kirstunvartija is a single-page TypeScript app built with Vite. The same build runs in a browser and inside a Tauri 2 desktop shell. There is no server and no network traffic: settings live in `localStorage`, and dropped files live in memory.
+Kirstunvartija is a single-page TypeScript app built with Vite. The app people use is the build inside a Tauri 2 desktop shell. The same build also opens in a browser, but only as a preview for development. There is no server and no network traffic: the data lives in a local SQLite database, and dropped files live in memory.
 
 ## Directory structure
 
 ```
-index.html                  All static markup: top bar, the six <main> views, the icon sprite
+index.html                  All static markup: top bar, the seven <main> views and the start-up error view, the dialogs, the icon sprite
 package.json                Version (single source), scripts, exact-pinned marked, fflate and tsx
 vite.config.ts              Relative base './', dev port 5173, Vitest config (node environment)
 LICENSE                     MIT
@@ -16,14 +16,19 @@ docs/
 public/ohje/                Screenshots used by the guide (invented data only)
 scripts/help-fixtures.ts    Writes invented files for the guide's screenshots
 src/
-  main.ts                   Entry point: state, routing, wiring of Maksulinkit
+  main.ts                   Entry point: opens the data, shows the app or the start-up error
+  app.ts                    runApp: views, routing, wiring of Maksulinkit
   routing.ts                Hash → route
   config.ts                 APP_NAME, MobilePay link base, storage keys, APP_VERSION
   docs.test.ts              Keeps the guide and the wiki honest (see Testing)
   domain/                   Pure logic, no DOM; everything is unit-tested
     amount.ts, reference.ts, iban.ts, payment.ts, template.ts, instructions.ts, format.ts, accents.ts
-    saved-link.ts           Saved links: id, start date, status, migration
-    settings.ts             Settings model, validation, settings file (import/export)
+    data.ts                 AppData: everything the app keeps between runs
+    catalogue.ts            Vakioviitteet, events and links: the rules for changing them
+    links.ts                What a link is for, saving a link, the rows of the saved list
+    settings.ts             Settings model, validation, the transfer file's settings and export
+    transfer.ts             The transfer file's vakioviitteet, events and links: checking and merging
+    legacy/                 The one-time move from localStorage: saved-link.ts, group.ts, migrate.ts
     bookkeeping/            Kirjanpito logic
       csv.ts                Bytes → records with byte ranges (RFC 4180, UTF-8 / Windows-1252)
       values.ts             Amounts as integer cents, dates as ISO strings
@@ -37,35 +42,48 @@ src/
       index.ts              runBookkeeping: the orchestrator and the download gate
       fixtures.ts           Test data builders (invented data only)
     taxman/                 Maksuvalvonta logic (see Payment-Tracking)
-      events.ts             Saved links → events, selectability, download range
+      events.ts             Events with their prices, selectability, download range, sales points
+      own-event.ts          Which event of a vakioviite a payment belongs to, and when that is certain
+      lifecycle.ts          Checking an event and opening it again: status, decisions, used payments
       payments.ts, hash.ts  OP and MobilePay files → payments, ids, de-duplication
       xlsx.ts               A small XLSX reader on fflate
       registrations.ts      Forms table + mapping → registrants
       mapping.ts            Role and price suggestions, templates
       names.ts, references.ts  Name word sets and tiers; references in free text
-      match.ts              Decisions, stage 1, cross-assignment, stage 2, amounts, totals
+      match.ts              Decisions, used payments, the matching steps, amounts, totals
       messages.ts           Reminder and collection texts, BCC line, tab-separated list
-      store.ts              The stored state (decisions, mappings), pure
+      store.ts              Decisions and mappings by event id, pure
       settings.ts           Maksuvalvonta settings, defaults, parsing, validation
       index.ts              runTaxman: the orchestrator
       fixtures.ts           Forms XLSX/CSV and OP builders (invented data only)
   services/                 Browser and desktop APIs behind small wrappers
+    startup.ts              Opens the database, moves the old data, tells why it could not start
+    store.ts, queue.ts      The data in memory and the queue that writes its changes
+    preview.ts              The browser's stand-in for the database
+    db/                     schema.ts (migrations), read.ts, write.ts, tauri.ts (the bridge), node.ts (tests only)
+    legacy.ts               The old localStorage keys and the marker of a finished database
+    storage.ts              localStorage: the light/dark mode
     platform.ts             Browser vs desktop: saving files, opening links
-    storage.ts              localStorage: settings, saved links, light/dark mode, Maksuvalvonta's state
-    clipboard.ts, qr.ts, files.ts
+    reason.ts, clipboard.ts, qr.ts, files.ts
   ui/                       One module per part of the page
     bookkeeping/            view.ts (intake, summary, download), results.ts, cards.ts
-    taxman/                 view.ts (events, range, intake), mapping.ts, results.ts (cards, decisions), copy.ts
+    taxman/                 view.ts (events, range, intake), mapping.ts, results.ts (cards, decisions), copy.ts, follow.ts
+    references/             Vakioviitteet: view.ts, rows.ts (texts and order), dialog.ts
     help/                   render.ts (Markdown → HTML, heading slugs), view.ts
+    start-view.ts           The start-up error and its choices
+    save-notice.ts          "Muutoksia ei voitu tallentaa", until the changes are written
+    confirm.ts              askConfirm, the only way to ask a question
+    event-dialog.ts         Adding and editing an event; used by Vakioviitteet and Maksulinkit
     settings-view.ts, payment-form.ts, summary.ts, instructions.ts, saved-list.ts, appearance.ts, toast.ts, dom.ts
   styles/                   tokens.css (all colours), base, layout, components, print
 src-tauri/                  Desktop shell: tauri.conf.json, capabilities/default.json, src/lib.rs, icons
+  db/                       The crate kirstunvartija-db: opens the SQLite file and runs statements
 .github/workflows/          ci.yml (every push and PR) and release.yml (desktop builds on version tags)
 ```
 
 ## Domain and UI are separate
 
-Everything that decides something lives in [`src/domain/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src/domain). These modules are pure functions: no DOM, no storage, no clock, no randomness except new ids in `settings.ts`. They take bytes or plain values and return plain objects, so every rule can be tested with Vitest in a node environment.
+Everything that decides something lives in [`src/domain/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src/domain). These modules are pure functions: no DOM, no storage, no clock, no randomness except new ids in `settings.ts` (elsewhere a new id is a parameter). They take bytes or plain values and return plain objects, so every rule can be tested with Vitest in a node environment.
 
 [`src/ui/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src/ui) only renders those objects and wires events. The UI never computes a sum or a status itself. One deliberate exception: the UI decides which strings are hidden in print (`.bk-private`), because that is presentation.
 
@@ -91,7 +109,7 @@ flowchart LR
   att --> res
 ```
 
-1. [`ui/bookkeeping/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/bookkeeping/view.ts) reads each dropped or picked file into a `Uint8Array` and keeps a list of entries (name, bytes, detected kind). The same file name again replaces the old entry. A second statement replaces the first only after a `confirm()`.
+1. [`ui/bookkeeping/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/bookkeeping/view.ts) reads each dropped or picked file into a `Uint8Array` and keeps a list of entries (name, bytes, detected kind). The same file name again replaces the old entry. A second statement replaces the first only after a question ([`askConfirm`](#questions-to-the-user)).
 2. On every add or remove, the view calls `runBookkeeping(entries, settings.bookkeeping, settings.salesPoints)` in [`domain/bookkeeping/index.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/index.ts) and re-renders everything from the result. Nothing is cached between runs.
 3. `runBookkeeping` reads every file with `readCsv`, detects its kind from the header ([Recognition rules](Recognition-Rules#file-kind)), parses the first statement and every report, and records a `FileStatus` per file. A file that throws becomes `Tiedostoa ei voitu lukea CSV-tiedostona.`
 4. Without a usable statement it returns `result: null` and the notice `Lisää OP:n tiliote.` Without reports it still reconciles (every MobilePay row is then "missing") and adds the notice `Lisää MobilePayn raportit.`
@@ -111,24 +129,79 @@ interface BookkeepingRun {
 
 ### Memory only
 
-File contents and results exist only in the view's closure. [`main.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/main.ts) calls `bookkeepingView.close()`, which drops them, on every route change except to Kirjanpito itself and to the user guide (so the user can read the guide mid-task and come back). The "Tyhjennä" button drops them too. A generation counter makes a file read that finishes after a reset be ignored.
+File contents and results exist only in the view's closure. [`app.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/app.ts) calls `bookkeepingView.close()`, which drops them, on every route change except to Kirjanpito itself and to the user guide (so the user can read the guide mid-task and come back). The "Tyhjennä" button drops them too. A generation counter makes a file read that finishes after a reset be ignored.
 
 The report's customer name and phone columns are never read into `ReportRow`; they exist only as raw bytes, which the voucher attachment copies.
 
 ## Maksuvalvonta
 
-Maksuvalvonta follows the same pattern: [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/taxman/view.ts) keeps the dropped files, the registration tables and the selected events in its closure and calls `runTaxman` in [`domain/taxman/index.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/index.ts) on every change. `main.ts` calls `taxmanView.close()` on every route change except to Maksuvalvonta and to the guide; "Tyhjennä" drops the files but keeps the selection.
+Maksuvalvonta follows the same pattern: [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/taxman/view.ts) keeps the dropped files, the registration tables and the selected events in its closure and calls `runTaxman` in [`domain/taxman/index.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/index.ts) on every change. `app.ts` calls `taxmanView.close()` on every route change except to Maksuvalvonta and to the guide; "Tyhjennä" drops the files but keeps the selection.
 
-Unlike Kirjanpito, Maksuvalvonta persists something: the manual decisions (which contain registrants' e-mails or names) and the per-event column mappings, in `localStorage` under `mph-taxman-v1`, until the event is marked checked. They never go into the settings file. It also reads the report's customer name, from its own column setting, into its own payment model; Kirjanpito's `ReportRow` stays without it. The data flow, the matching rules and the storage lifecycle are on [Payment tracking](Payment-Tracking).
+The view draws itself again on every change of the store. A change made elsewhere, such as the undo of a deleted link, would close a note that is being typed, so it waits until the form is closed; [`follow.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/taxman/follow.ts) decides that. While a change is waiting the results are older than the data, so a button that asks for a confirmation draws the page again instead of asking.
+
+Unlike Kirjanpito, Maksuvalvonta persists something: the manual decisions (which contain registrants' e-mails or names) and the per-event column mappings. They are in the database under the event's id; the decisions are deleted when the event is marked checked. After that only the ids of some payments stay, without names. None of this goes into the transfer file. It also reads the report's customer name, from its own column setting, into its own payment model; Kirjanpito's `ReportRow` stays without it. The data flow, the matching rules and the storage lifecycle are on [Payment tracking](Payment-Tracking).
+
+## Data and storage
+
+`AppData` in [`domain/data.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/data.ts) is everything the app keeps: the settings, the catalogue (vakioviitteet, events, links), Maksuvalvonta's decisions and mappings, and the used payments. The whole of it is in memory while the app runs, so the views read it synchronously.
+
+```mermaid
+flowchart LR
+  ui["Views"] -->|"update(change)"| store["createStore: AppData in memory"]
+  store -->|"diffStatements(prev, next)"| queue["createQueue"]
+  queue -->|"one batch"| bridge["db_batch (Rust)"]
+  bridge --> file["kirstunvartija.db"]
+  store -->|"onChange"| ui
+```
+
+- **The store** ([`store.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/store.ts)): `update(change)` takes a pure function from the old data to the new. Memory changes at once; the difference becomes SQL statements that are queued as **one batch**. So whatever has to change together (a checked event, its removed decisions and its used payments) is done in one `update`.
+- **The queue** ([`queue.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/queue.ts)) writes in order. A failed batch stays first and stops everything behind it, until the next change or "Yritä uudelleen" on the notice `Muutoksia ei voitu tallentaa. …`. A batch may therefore run twice, and every statement in [`write.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/db/write.ts) is safe to repeat.
+- **Reading** ([`read.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/db/read.ts)) happens once, at start. A row that cannot be read is an error, not a row that is left out: otherwise the next save could delete it.
+
+### The database bridge
+
+The SQL is in TypeScript; Rust only runs it. [`src-tauri/src/lib.rs`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/src/lib.rs) has three commands: `db_open(create)`, `db_select(sql, params)` and `db_batch(statements)`. The work is in the crate [`src-tauri/db/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src-tauri/db), which does not depend on Tauri, so its tests run without a desktop:
+
+- The file is `kirstunvartija.db` in `app_local_data_dir()`. Development builds use `kirstunvartija-dev.db` in the same folder.
+- Opening takes an exclusive lock (`locking_mode=EXCLUSIVE`) for as long as the app runs. A second window gets `locked`. This is also why a backup can be put back only while the app is closed.
+- `secure_delete` is on and the journal is emptied, so deleted names do not stay on the disk.
+- Without `create` a missing file is reported as `missing` and is not created. A file that cannot be reached is `failed`, never `missing`.
+- `db_select` refuses to write, and `db_batch` is one transaction.
+
+### The schema
+
+`MIGRATIONS` in [`schema.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/db/schema.ts) has one entry per schema version, and SQLite's `user_version` tells how many of them a file has. Each missing entry runs in its own transaction together with its version number. **A released entry is never edited; a change to the schema is a new entry.** The tables are `meta`, `settings` (one JSON row), `standard_refs`, `events`, `links`, `decisions`, `mappings` and `used_payments`. The rows under an event are deleted with it (`ON DELETE CASCADE`).
+
+### Startup
+
+`start` in [`startup.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/startup.ts) opens the data before any view is drawn. The guiding rule: data that is missing or cannot be read is a failure, never a first launch.
+
+1. The `localStorage` key `mph-database-v1` is a marker that this computer has had a finished database. With the marker, the file is opened without creating it, and a missing, empty or unfinished one gives `missing`.
+2. A file with a newer schema gives `newer` and is not changed.
+3. In a database that is not finished, the old `localStorage` data is moved (`migrateLegacy`), or an empty start is written when there is none. The rows go in as one batch with `migration = pending`, are read back and compared, and only then is `migration = done` written. An error here gives `migration`; the old data is untouched and the next start begins again.
+4. After a finished move the marker is written first and the old decisions (`mph-taxman-v1`) are removed after it. In the other order, a stop in between and a lost file would look like a first launch. The old settings and links stay where they were, as a copy that is never updated.
+
+The report of the move is in `meta` and is given at every start until the user selects "Selvä". A failure is shown by [`start-view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/start-view.ts) with the path, the reason and its choices. "Yritä uudelleen" is always there. With `missing` there are also "Palauta vanhat asetukset ja linkit" (`restore`, when old settings or links exist) and "Aloita alusta" (`fresh`). Neither choice changes a finished database. "Avaa käyttöohje selaimessa" is there too, also after a crash: it opens `GUIDE_URL` ([`config.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/config.ts)) in the browser, because the app's own guide cannot be shown before the data is open. It is not a start choice, so it works while the others are disabled.
+
+### The browser
+
+In a browser there is no database. [`preview.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/preview.ts) keeps `AppData` in `sessionStorage` until the tab is closed, and the page says `Esikatselu – tietoja ei tallenneta.` The old `localStorage` data is not read or changed there.
+
+## Questions to the user
+
+**Never use the browser's `confirm`, `alert` or `prompt`.** In the desktop app `tauri-plugin-dialog` replaces them with functions that return a promise. A promise is always truthy, so `if (!confirm(…)) return;` never stopped anything there, and deletions went through without an answer. In a browser the same code worked, which is why nobody noticed.
+
+`askConfirm` in [`ui/confirm.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/confirm.ts) is the only way to ask. It shows a dialog of the page, with "OK" and "Peruuta", and resolves to a real boolean; Escape or moving to another view means no. [`confirm.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/confirm.test.ts) searches every source file and fails if one uses a native dialog.
 
 ## Routing
 
-[`routing.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/routing.ts) maps the URL hash to a route; [`main.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/main.ts) shows exactly one `<main>` per route.
+[`routing.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/routing.ts) maps the URL hash to a route; [`app.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/app.ts) shows exactly one `<main>` per route.
 
 | Hash | View | `<main>` id |
 |---|---|---|
 | `#/` (and anything unknown) | Start menu | `menu-view` |
 | `#/linkit` | Maksulinkit | `main` |
+| `#/viitteet` | Vakioviitteet | `references-view` |
 | `#/kirjanpito` | Kirjanpito | `bookkeeping-view` |
 | `#/maksuvalvonta` | Maksuvalvonta | `taxman-view` |
 | `#/asetukset` | Settings | `settings-view` |
@@ -136,7 +209,7 @@ Unlike Kirjanpito, Maksuvalvonta persists something: the manual decisions (which
 | `#/ohje` | User guide | `help-view` |
 | `#/ohje/<heading-slug>` | User guide, scrolled to that heading | `help-view` |
 
-Without stored settings (first launch, or stored settings that no longer validate), every route shows the settings view in setup mode, and the top bar hides the Settings and guide links. Saving the settings goes to `#/`.
+Without stored settings (first launch: the database has no settings row), every route shows the settings view in setup mode, and the top bar hides the Settings and guide links. Saving the settings goes to `#/`. When the data could not be opened, no route is shown at all, only `start-view`. Stored settings that cannot be read or no longer validate are such a failure too ([Settings](Settings#reading-stored-or-imported-values)).
 
 The user guide is [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md), imported with Vite's `?raw` and rendered by [`ui/help/render.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/help/render.ts) with `marked` (pinned exactly). `headingSlug` follows GitHub's anchor rule, so `[x](#heading)` works on GitHub and becomes `#/ohje/heading` in the app; `../public/ohje/x.png` becomes `ohje/x.png`; a blockquote becomes a notice box; external links open in the system browser.
 
@@ -146,9 +219,9 @@ The desktop app is the web build inside a Tauri 2 window ([`src-tauri/`](https:/
 
 - [`tauri.conf.json`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/tauri.conf.json): the version is read from `../package.json`; the window has `dragDropEnabled: false`, because otherwise Tauri swallows file drops and the drop zone never sees them; a strict CSP allows only the app's own scripts and styles.
 - [`capabilities/default.json`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/capabilities/default.json): the save dialog, writing the chosen file, and opening URLs only under `https://mobilepay.fi/*` and `https://github.com/jerealeksanteri/kirstunvartija/*`. A new external link in the guide needs its URL added here, or it will not open on the desktop.
-- [`src/lib.rs`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/src/lib.rs): registers the dialog, fs and opener plugins, and the log plugin in debug builds only.
+- [`src/lib.rs`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/src/lib.rs): registers the dialog, fs and opener plugins, the three [database commands](#the-database-bridge), and the log plugin in debug builds only. The app's own commands need no capability.
 
-All differences between browser and desktop are in [`services/platform.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/platform.ts):
+Besides [where the data is](#the-browser), all differences between browser and desktop are in [`services/platform.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/platform.ts):
 
 | Function | Browser | Desktop |
 |---|---|---|

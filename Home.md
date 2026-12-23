@@ -2,9 +2,10 @@
 
 # Kirstunvartija: technical wiki
 
-Kirstunvartija is a small desktop and web app for Finnish associations. It has three tools:
+Kirstunvartija is a small desktop app for Finnish associations. It has four tools:
 
 - **Maksulinkit** makes MobilePay payment links, QR codes and e-mail-ready payment instructions, with an optional [vakioviite](Glossary#vakioviite) in the link.
+- **Vakioviitteet** keeps the association's vakioviitteet and their events ([tapahtuma](Glossary#tapahtuma)) from year to year. The other tools get the event's name, dates and prices from here.
 - **Kirjanpito** takes the month's [OP](Glossary#op) bank statement ([tiliote](Glossary#tiliote)) and the MobilePay settlement reports, and:
   - removes the MobilePay payout rows from the statement, byte for byte, so the rest can be imported into [Kitsas](Glossary#kitsas);
   - computes balanced voucher lines per sales point ([myyntipaikka](Glossary#myyntipaikka)), with gross sales split by vakioviite;
@@ -22,14 +23,14 @@ This wiki is for the developer who maintains the app. It explains the rules the 
 | Page | What it covers |
 |---|---|
 | [Glossary](Glossary) | The Finnish terms used everywhere else |
-| [Architecture](Architecture) | Folders, the domain/UI split, data flow, routing, the Tauri shell |
+| [Architecture](Architecture) | Folders, the domain/UI split, data flow, the database and startup, asking the user, routing, the Tauri shell |
 | [File formats](File-Formats) | The OP statement and the MobilePay report: columns, encoding, formats, row types, sources |
 | [Recognition rules](Recognition-Rules) | How files, MobilePay statement rows, references and row types are recognised |
 | [Settlements and reconciliation](Settlements-and-Reconciliation) | Saldo chain, joining files, settlement periods, matching, totals, voucher lines, the year boundary |
-| [Payment tracking](Payment-Tracking) | Maksuvalvonta: events, reading the files and Forms exports, column mapping, matching tiers, decisions and their storage |
+| [Payment tracking](Payment-Tracking) | Maksuvalvonta: events, reading the files and Forms exports, column mapping, matching tiers, several events on one vakioviite, decisions and their storage |
 | [Download gate](Download-Gate) | The app's most important promise and every condition that blocks downloads |
 | [Byte-exact outputs](Byte-Exact-Outputs) | How the cleaned statement and the voucher attachment are cut from the original bytes |
-| [Settings](Settings) | Bookkeeping and Maksuvalvonta settings, defaults, validation, the settings file and storage keys |
+| [Settings](Settings) | Bookkeeping and Maksuvalvonta settings, defaults, validation, the transfer file and storage keys |
 | [Testing](Testing) | Running the tests, what each covers, fixtures, retaking the guide's screenshots |
 | [Build and release](Build-and-Release) | Development setup, builds, releases and wiki publishing |
 | [When formats change](When-Formats-Change) | What to do when MobilePay or OP change their files |
@@ -37,4 +38,4 @@ This wiki is for the developer who maintains the app. It explains the rules the 
 
 ## Ground rules in one paragraph
 
-All money is integer cents. File contents live only in memory and are never written to storage, disk or the console, except the files the user saves. The one exception for personal data is Maksuvalvonta's manual decisions, which are stored locally until the event is marked checked. The repository is public, so it holds only invented data. When the app does not recognise something, it shows it instead of guessing. Details are on [Development](Development).
+All money is integer cents. File contents live only in memory and are never written to storage, disk or the console, except the files the user saves. The one exception for personal data is Maksuvalvonta's manual decisions, which are stored in the local database until the event is marked checked. The repository is public, so it holds only invented data. When the app does not recognise something, it shows it instead of guessing. Details are on [Development](Development).

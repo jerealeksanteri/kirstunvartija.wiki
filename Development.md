@@ -8,7 +8,8 @@ How changes are made in this repository. Setup and commands are on [Build and re
 2. **A new user-facing message goes into the guide and into `MESSAGES`** in [`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts). See [User-facing messages](#user-facing-messages).
 3. **No real data.** The repository is public. No real sales point numbers or names, IBANs, the merchant id, payers' names, amounts or screenshots from real files, anywhere: code, tests, fixtures, docs, issues, commit messages. Use the sales points 12345, 23456 and 34567, the customer "Testi Asiakas", the test IBAN `FI21 1234 5600 0007 85` and invented names such as "Esimerkkiyhdistys ry". When a real file must be examined, use the structure-only approach on [When formats change](When-Formats-Change#step-2-inspect-the-new-file-without-personal-data). The docs test rejects real-looking numbers in the guide and the wiki, but not in code or images, so look.
 4. **No commit trailers.** Commit messages are plain sentences in the style of the history ("Add the voucher attachment download to the sales point cards"), without `feat:`-style prefixes and without trailers such as `Co-Authored-By:` or "Generated with …". Never override the commit author; it comes from the repository's git configuration.
-5. **Checks pass at every commit:** `npm run typecheck && npm test && npm run build`.
+5. **Checks pass at every commit:** `npm run typecheck && npm test && npm run build`, and the [Rust tests](Testing#the-database-bridge) when `src-tauri/` changes.
+6. **Never start a release build on a computer with real data.** It opens the treasurer's database, and may move or change what is in it. See [Testing](Testing#checking-the-desktop-app).
 
 ## Pull requests
 
@@ -34,7 +35,9 @@ The test cannot find messages you forgot to list, so step 3 is a rule, not a saf
 
 - **Domain and UI stay separate.** Rules go in `src/domain/` as pure functions with tests; `src/ui/` only renders ([Architecture](Architecture#domain-and-ui-are-separate)).
 - **Money is integer cents.** Never add floats. Parse with `parseCents`, format with `formatCents` (screen) or `centsForClipboard` (copy).
-- **Privacy.** File contents and results stay in memory. Nothing from Kirjanpito goes to `localStorage`, to disk (except files the user saves) or to the console. The customer name and phone columns are never read into the model. Free text that may hold personal data is hidden from print (`.bk-private`).
+- **Privacy.** File contents and results stay in memory. Nothing from Kirjanpito goes to the database, to `localStorage`, to disk (except files the user saves) or to the console. An error message never quotes stored data. The customer name and phone columns are never read into the model. Free text that may hold personal data is hidden from print (`.bk-private`).
+- **Changes to stored data go through `store.update`** with a pure function from `src/domain/`. What must change together is one update ([Architecture](Architecture#data-and-storage)).
+- **Questions go through `askConfirm`,** never the browser's `confirm`, `alert` or `prompt` ([why](Architecture#questions-to-the-user)).
 - **Show, don't guess.** When the input is ambiguous or unknown, report it to the user and keep the money consistent (see [Download gate](Download-Gate)).
 - **Byte fidelity.** Output files are cut from the original bytes, never re-serialised ([Byte-exact outputs](Byte-Exact-Outputs)).
 - **TypeScript strict,** with `noUncheckedIndexedAccess`, `noUnusedLocals` and `verbatimModuleSyntax`.

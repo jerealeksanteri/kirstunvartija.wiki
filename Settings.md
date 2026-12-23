@@ -2,7 +2,7 @@
 
 Settings are entered on first launch and edited at `#/asetukset`. They hold the association's details, the sales points, the accent colour, the payment instruction template, the bookkeeping rules and Maksuvalvonta's settings. This page concentrates on the bookkeeping part, which Kirjanpito depends on, and Maksuvalvonta's part.
 
-Code: [`domain/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/settings.ts) (the whole model, the settings file), [`domain/bookkeeping/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/settings.ts) (bookkeeping defaults, validation, parsing), [`domain/taxman/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/settings.ts) (Maksuvalvonta's defaults, validation, parsing), [`ui/settings-view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/settings-view.ts) (the form), [`services/storage.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/storage.ts) and [`config.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/config.ts) (storage).
+Code: [`domain/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/settings.ts) (the whole model, the transfer file), [`domain/bookkeeping/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/settings.ts) (bookkeeping defaults, validation, parsing), [`domain/taxman/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/settings.ts) (Maksuvalvonta's defaults, validation, parsing), [`ui/settings-view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/settings-view.ts) (the form), [`domain/transfer.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/transfer.ts) (the transfer file's vakioviitteet, events and links) and [`config.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/config.ts) (the storage keys).
 
 ## The bookkeeping section
 
@@ -75,7 +75,7 @@ The two check boxes have no rules. The `paiva` group is optional; without it the
 Two consequences for maintainers:
 
 - **Changing a default in the code does not change anyone's stored settings.** Stored values win over defaults. After a format change, users must edit the field or press "Palauta oletukset" and save. Say so in the release notes and the guide.
-- **Stored settings that no longer validate** (for example a pattern edited by hand into something invalid) make `loadSettings` return `null`, and the app opens the first-launch setup. This cannot happen through the form, which validates before saving.
+- **Stored settings that no longer validate stop the app from starting.** `loadSettings` in [`services/db/read.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/db/read.ts) throws, and the user sees `Tietokantaa ei voitu avata.` It returns `null` only when there is no settings row, and only then does the app open the first-launch setup. The form validates before saving, so this cannot come from the form, but it can come from a new version: **if you make the validation stricter, add a migration** that makes the stored settings valid ([the schema](Architecture#the-schema)).
 
 ## The Maksuvalvonta section
 
@@ -92,12 +92,12 @@ The section "Maksuvalvonta" is a second collapsed panel, after "Kirjanpito", and
 
 - The two column names are Maksuvalvonta's own and deliberately not in `mpColumns`: `detectKind` requires every `mpColumns` name, so adding them there would make a report without them unknown in Kirjanpito too.
 - The template editors offer chips for the message keys (`{tapahtuma}`, `{summa}`, `{erapaiva}`, `{viite}`, `{nimi}`, `{linkki}`, `{saaja}`, `{tilinumero}`, `{bic}`) and list issues from `findTemplateIssues(t, MESSAGE_KEYS, false)`: an unknown key gives `Tuntematon kenttä …`, a missing payment link is not an issue. What the keys mean is on [Payment tracking](Payment-Tracking#copy-outputs).
-- A mapping template holds a name and roles by header, never prices or answers, so it can travel in the settings file. Templates are added from Maksuvalvonta ("Tallenna pohjaksi", toast `Pohja tallennettu.`); `main.ts` validates and stores the settings with the new template, or shows `Pohjaa ei voitu tallentaa.`
+- A mapping template holds a name and roles by header, never prices or answers, so it can travel in the transfer file. Templates are added from Maksuvalvonta ("Tallenna pohjaksi", toast `Pohja tallennettu.`); `app.ts` validates and stores the settings with the new template, or shows `Pohjaa ei voitu tallentaa.`
 - "Palauta oletukset" resets the sales point, the column names and the templates (`Oletukset palautettu – tallenna, jos haluat pitää ne.`) and keeps the mapping templates.
 
 **Validation** (`validateTaxman`): each column name must not be blank (`Anna sarakkeen nimi.`, keyed `tx:customerNameColumn` and `tx:paymentIdColumn`). A template that is blank or equal to its default is stored as `null`, so a changed default reaches everyone who never edited it.
 
-**A missing sales point.** `effectiveSalesPoint` uses the stored number when it is still among the sales points, otherwise the default. A stored `''` means "never chosen" (first launch) and is not a replacement. When a stored number was replaced (deleted from the list, or a settings file from elsewhere was imported), `salesPointNotice` gives `Tapahtumamyynnin myyntipaikkaa ei enää löydy myyntipaikoista, joten tilalle on valittu <nimi> (<numero>). Tarkista valinta ja tallenna.`; without any sales point it gives `Lisää myyntipaikka, niin Maksuvalvonta tietää, mistä tapahtumamaksut tulevat.` The form shows the notice under the select, re-evaluates it whenever the sales point rows change (so deleting the chosen one shows it before saving), and opens the collapsed panel when the notice shows on opening the settings (not during first-launch setup, which already requires a sales point). The stored value is kept until the user saves, so a replacement never disappears unnoticed; saving writes the effective value.
+**A missing sales point.** `effectiveSalesPoint` uses the stored number when it is still among the sales points, otherwise the default. A stored `''` means "never chosen" (first launch) and is not a replacement. When a stored number was replaced (deleted from the list, or a transfer file from elsewhere was imported), `salesPointNotice` gives `Tapahtumamyynnin myyntipaikkaa ei enää löydy myyntipaikoista, joten tilalle on valittu <nimi> (<numero>). Tarkista valinta ja tallenna.`; without any sales point it gives `Lisää myyntipaikka, niin Maksuvalvonta tietää, mistä tapahtumamaksut tulevat.` The form shows the notice under the select, re-evaluates it whenever the sales point rows change (so deleting the chosen one shows it before saving), and opens the collapsed panel when the notice shows on opening the settings (not during first-launch setup, which already requires a sales point). The stored value is kept until the user saves, so a replacement never disappears unnoticed; saving writes the effective value.
 
 **Parsing** (`parseTaxman`) is tolerant field by field like `parseBookkeeping`: a missing `taxman` object gives the defaults, an unknown stored sales point is kept as it is, malformed mapping templates or roles are dropped.
 
@@ -117,23 +117,24 @@ For completeness (`validateSettings` in `domain/settings.ts`):
 
 Fully blank sales point rows are ignored. The sales points matter to Kirjanpito only for names: a sales point ([myyntipaikka](Glossary#myyntipaikka)) whose number matches gets its Maksulinkit label in the results.
 
-## Settings file
+## Transfer file
 
-"Vie asetukset" (export) saves the validated settings as `kirstunvartija-asetukset-<slug of the association name>.json`; "Tuo asetukset" (import) reads such a file into the form, which the user then checks and saves (`Asetukset tuotu – tarkista ja tallenna.`). The file is how settings move to the next treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)) or another computer. Saved links, Maksuvalvonta's decisions and per-event mappings, and the light/dark choice are not in it.
+"Vie tiedot" (export) saves `kirstunvartija-tiedot-<slug of the association name>.json`. The file is how the settings and the catalogue move to the next treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)) or another computer. Maksuvalvonta's decisions, per-event mappings and used payments are not in it, and neither is the light/dark choice. It does have the names the user typed for vakioviitteet, events and links.
 
-`toSettingsFile` writes version 3:
+`toSettingsFile(settings, catalogue)` writes version 4:
 
 - `app`: `"mobilepay-helper"`;
-- `version`: `3`;
+- `version`: `4`;
 - `organisation`, `accent`, `template`, `bookkeeping` and `taxman` as stored;
-- `salesPoints` as `{ label, number }` pairs (the internal ids are dropped).
+- `salesPoints` as `{ label, number }` pairs (the internal ids are dropped);
+- `standardRefs`, `events` and `links` as in the catalogue. A link has `eventId`, `reference` or neither; an event's link has an empty `due`, because the due date is the event's.
 
 An example with invented data, the default bookkeeping settings and one mapping template:
 
 ```json
 {
   "app": "mobilepay-helper",
-  "version": 3,
+  "version": 4,
   "organisation": {
     "name": "Esimerkkiyhdistys ry",
     "iban": "FI21 1234 5600 0007 85",
@@ -194,25 +195,48 @@ An example with invented data, the default bookkeeping settings and one mapping 
     "mappingTemplates": [
       { "name": "Ilmoittautumislomake", "roles": { "Tunnus": "id", "Sähköposti": "email", "Nimi": "name1", "Jäsenyys": "price" } }
     ]
-  }
+  },
+  "standardRefs": [
+    { "reference": "1834", "name": "Pikkujoulut", "archived": false }
+  ],
+  "events": [
+    { "id": "e-2026", "reference": "1834", "name": "Pikkujoulut 2026", "start": "2026-11-01", "due": "2026-11-30", "status": "unchecked" }
+  ],
+  "links": [
+    {
+      "id": "l-1", "eventId": "e-2026", "reference": null, "label": "", "due": "",
+      "url": "https://mobilepay.fi/Yrityksille/Maksulinkki/maksulinkki-vastaus?phone=12345&amount=15&comment=1834&lock=1",
+      "phone": "12345", "amountCents": 1500, "lock": true, "savedAt": 1793520000000
+    }
+  ]
 }
 ```
 
-**Version 2** is the same without `taxman`; it is still imported, and Maksuvalvonta's section gets the defaults (a test pins this). **Version 1** is the same without `bookkeeping` and `taxman`. It was written before Kirjanpito existed, also by the app's predecessor with `"app": "mobilepay-link-generator"`. It is still imported, and the bookkeeping and Maksuvalvonta sections get the defaults.
+**Version 3** has only the settings: no `standardRefs`, `events` or `links`. **Version 2** is the same without `taxman`; Maksuvalvonta's section gets the defaults (a test pins this). **Version 1** is the same without `bookkeeping` and `taxman`. It was written before Kirjanpito existed, also by the app's predecessor with `"app": "mobilepay-link-generator"`. All three are still imported.
 
-How import decides: `parseSettings` does not look at `app` or `version` at all. Any JSON object with an `organisation` object is read tolerantly into a draft (missing strings become empty, a missing accent becomes the default, a sales point without an id gets a new one, bookkeeping and Maksuvalvonta as above); anything else, or invalid JSON, gives `Tiedosto ei ole Kirstunvartijan asetustiedosto.` The draft is filled into the form and validated only when the user saves. If you ever make an incompatible change, bump `version` and make `parseSettings` check it.
+### Import
 
-The exported file contains the association's IBAN and sales points, so the repository's `.gitignore` ignores `kirstunvartija-asetukset-*.json` (and the older `mobilepay-asetukset-*.json`) in case one is saved into the project by accident.
+"Tuo tiedot" reads the file into the form, and nothing is stored until the user saves. Until then "Vie tiedot" is refused, because the file would mix the form's settings with the catalogue already in the app.
+
+1. `isNewerFile`: a file of this app with a version above 4 is refused, because this version may not understand it.
+2. `parseSettings` reads the settings tolerantly into a draft (missing strings become empty, a missing accent becomes the default, a sales point without an id gets a new one, bookkeeping and Maksuvalvonta as above). Without an `organisation` object, or with invalid JSON, the message is `Tiedosto ei ole Kirstunvartijan asetustiedosto.` The draft is validated only when the user saves.
+3. `parseCatalogue` checks every row of the three lists, because the file is someone else's data. A row that cannot be used is left out and counted. Dates must exist, a link's address must be an `https` address of mobilepay.fi, and the number and amount in the address must agree with the row.
+4. On save, `mergeCatalogue` adds what is new, in the same batch as the settings. **What is already in the app is never changed.** A [vakioviite](Glossary#vakioviite) is the same by its number, an event by its id or by its reference and start, and a link by its id or by the same address and target. So importing the same file twice adds nothing.
+
+If you ever make an incompatible change, raise `SETTINGS_FILE_VERSION`; older versions of the app from 2.0.0 on then refuse the file.
+
+The exported file contains the association's IBAN, sales points and event names, so the repository's `.gitignore` ignores `kirstunvartija-tiedot-*.json` (and the older `kirstunvartija-asetukset-*.json` and `mobilepay-asetukset-*.json`) in case one is saved into the project by accident.
 
 ## Storage keys
 
-Everything is in the browser's (or the desktop webview's) `localStorage`, per device, under the keys in `STORAGE_KEYS` in `config.ts`:
+The settings are one JSON row in the [database](Architecture#data-and-storage). `localStorage` holds only these keys, `STORAGE_KEYS` in `config.ts`:
 
-| Key | Content |
-|---|---|
-| `mph-settings-v1` | The validated `Settings` object as JSON: like the settings file, but without `app` and `version`, and sales points keep their internal `id` |
-| `mph-saved-links-v1` | Maksulinkit's saved links (an array of payments with `savedAt`, `id`, `start` and `status`; old entries are migrated on load) |
-| `mph-mode` | The light/dark choice: `"auto"`, `"light"` or `"dark"`; per device, so not exported |
-| `mph-taxman-v1` | Maksuvalvonta's manual decisions and per-event column mappings, by event reference; never exported. Decisions contain personal data and are deleted when the event is marked checked ([Payment tracking](Payment-Tracking#decisions-and-storage)) |
+| Key | Content | Today |
+|---|---|---|
+| `mph-mode` | The light/dark choice: `"auto"`, `"light"` or `"dark"` | In use: it is needed before the first drawing. Per device, so not exported |
+| `mph-database-v1` | A marker that this computer has had a finished database | In use, so that a lost file is not taken for a first launch |
+| `mph-settings-v1` | The settings before 2.0.0 | Read for the move, then left as a copy |
+| `mph-saved-links-v1` | The saved links before 2.0.0 | Read for the move, then left as a copy |
+| `mph-taxman-v1` | The decisions and mappings before 2.0.0 | Read for the move, then removed, because it holds personal data |
 
-The `-v1` in the key names is a key version, unrelated to the settings file version. Every access is wrapped in `try`: if storage is unavailable or throws, the app keeps working for the session with defaults. Nothing from Kirjanpito is ever stored; from Maksuvalvonta only what `mph-taxman-v1` holds.
+The last three are the source of the move and nothing writes them any more. Do not rename a key: an update from 1.x would find no data. The `-v1` in the key names is a key version, unrelated to the transfer file version. Nothing from Kirjanpito is ever stored.

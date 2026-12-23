@@ -2,11 +2,11 @@
 
 ## Development
 
-Requirements: Node.js 22 or newer (`engines` in `package.json`; CI uses 24). The desktop app also needs [Rust](https://rustup.rs) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system.
+Requirements: Node.js 22.13 or newer (the tests use `node:sqlite`; `engines` in `package.json`; CI uses 24). The desktop app also needs [Rust](https://rustup.rs) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your operating system.
 
 ```sh
 npm install
-npm run dev            # web version with hot reload at http://localhost:5173
+npm run dev            # preview in the browser with hot reload at http://localhost:5173
 npm run desktop:dev    # desktop app with hot reload (starts the dev server itself)
 npm test               # unit tests (see Testing)
 npm run typecheck      # tsc --noEmit
@@ -18,13 +18,17 @@ npm run help:fixtures  # invented files for the guide's screenshots (see Testing
 - The dev server uses port 5173 with `strictPort`, because the desktop dev window loads exactly `http://localhost:5173` (`devUrl` in `tauri.conf.json`). If another worktree's server already holds the port, run a second one with `npx vite --port 5174 --strictPort` for the browser, but stop the other before `npm run desktop:dev`.
 - The web build (`dist/`) is a static site with relative paths (`base: './'`) and works from any folder or sub-path. It does not work when opened from disk (`file://`), because browsers block ES modules there.
 - The desktop app is the same build inside Tauri; `npm run desktop:build` runs `npm run build` first. See [Architecture](Architecture#tauri-shell-and-platform-differences) for what differs.
+- The browser is only a preview for development: it has no database, and the data disappears with the tab ([Architecture](Architecture#the-browser)).
+- `npm run desktop:dev` uses its own database, `kirstunvartija-dev.db`, but in the same folder as the installed app, and the web view's storage may be shared with it. To check the desktop app on a computer with real data, isolate it first ([Testing](Testing#checking-the-desktop-app)).
 - `marked` and `tsx` are pinned to exact versions in `package.json`; update them on purpose, not by a range.
 
 ## Versioning
 
 The version lives in **one place**: `version` in [`package.json`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/package.json). `tauri.conf.json` reads it (`"version": "../package.json"`), `Cargo.toml` has a placeholder `0.0.0`, and the app imports it as `APP_VERSION` and shows it at the top of the user guide ("Kirstunvartija, versio 1.3.0"). A test checks that `APP_VERSION` equals `package.json`.
 
-A suggested convention (semantic versioning): `patch` for fixes, `minor` for new features or a changed file format the app now handles, `major` for changes that need the user to act (for example settings that must be reset).
+A suggested convention (semantic versioning): `patch` for fixes, `minor` for new features or a changed file format the app now handles, `major` for changes that need the user to act or that cannot be undone (2.0.0 moved the data into a database).
+
+**The schema only grows.** Every release may meet a database written by any earlier one, so a schema change is a new entry in `MIGRATIONS` and a released entry is never edited ([Architecture](Architecture#the-schema)). There is no way back: an older version refuses a newer database with `Tiedot on tallennettu uudemmalla versiolla. Päivitä sovellus.`
 
 ## Releasing
 
@@ -35,7 +39,7 @@ git push --follow-tags   # the tag starts the Release workflow
 
 [`release.yml`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/workflows/release.yml) runs on a `v*` tag:
 
-1. **Test** (Ubuntu): `npm ci`, typecheck, tests, and a check that the tag equals `v` + the `package.json` version. A tag made by hand that does not match fails here; always tag with `npm version`.
+1. **Test** (Ubuntu): `npm ci`, typecheck, tests, the Rust tests of the database bridge, and a check that the tag equals `v` + the `package.json` version. A tag made by hand that does not match fails here; always tag with `npm version`.
 2. **Build**, three jobs in parallel (`fail-fast: false`), each with `tauri-apps/tauri-action`:
    - macOS: a universal app (Apple Silicon and Intel) on the `macos-15-intel` runner, because the arm64 pool is often short of capacity;
    - Linux on `ubuntu-22.04` (an older glibc, so the AppImage and `.deb` run on more distributions), also `.rpm`;
@@ -60,11 +64,11 @@ If these texts change, change them in all three places.
 
 Installed copies depend on three values in `tauri.conf.json`. Tests in `src/docs.test.ts` pin them.
 
-- **`identifier`** (`io.github.jerealeksanteri.mobilepay-helper`) names the folder where the app keeps its settings, saved links and decisions. A new identifier would start with empty data.
+- **`identifier`** (`io.github.jerealeksanteri.mobilepay-helper`) names the folder of the database and the web view's storage, where the data of versions before 2.0.0 is. A new identifier would start with empty data.
 - **`bundle.windows.wix.upgradeCode`** tells the `.msi` which installed app it replaces. The value is the one MobilePay Helper 1.2.0 was published with; without it Tauri would derive a new one from `productName`.
 - **`bundle.linux`** lists `mobile-pay-helper`, the package name of MobilePay Helper 1.2.0. Both packages install the same `/usr/bin/mobilepay-helper`, so the new one has to replace the old.
 
-The `-setup.exe`, the `.dmg` and the AppImage do not replace MobilePay Helper 1.2.0, so both apps stay on the computer until the user removes the old one. The Windows uninstaller offers to delete the app's data, and the two apps share it. That is why the user guide and the release notes warn about it.
+The `-setup.exe`, the `.dmg` and the AppImage do not replace MobilePay Helper 1.2.0, so both apps stay on the computer until the user removes the old one. The Windows uninstaller offers to delete the app's data, and the two apps share the folder. That is why the user guide and the release notes warn about it.
 
 ## Publishing the wiki
 
@@ -102,4 +106,4 @@ The token expires; note the date, and renew the secret before it does. When it h
 
 ## Continuous integration
 
-[`ci.yml`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/workflows/ci.yml) runs `npm ci`, typecheck, tests and the web build on every push to `main` and every pull request, with read-only permissions. A newer run for the same branch cancels the older one.
+[`ci.yml`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/workflows/ci.yml) has two jobs on every push to `main` and every pull request, with read-only permissions: `npm ci`, typecheck, tests and the web build, and the Rust tests of the database bridge. A newer run for the same branch cancels the older one.
