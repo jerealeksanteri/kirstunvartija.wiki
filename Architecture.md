@@ -5,7 +5,7 @@ Kirstunvartija is a single-page TypeScript app built with Vite. The app people u
 ## Directory structure
 
 ```
-index.html                  All static markup: top bar, the seven <main> views and the start-up error view, the dialogs, the icon sprite
+index.html                  All static markup: top bar, the eight <main> views and the start-up error view, the dialogs, the icon sprite
 package.json                Version (single source), scripts, exact-pinned marked, fflate and tsx
 vite.config.ts              Relative base './', dev port 5173, Vitest config (node environment)
 LICENSE                     MIT
@@ -20,11 +20,12 @@ src/
   app.ts                    runApp: views, routing, wiring of Maksulinkit
   routing.ts                Hash → route
   config.ts                 APP_NAME, MobilePay link base, storage keys, APP_VERSION
-  docs.test.ts              Keeps the guide and the wiki honest (see Testing)
+  docs.test.ts, menu.test.ts  Keep the guide and the wiki honest, and the start menu grouped (see Testing)
   domain/                   Pure logic, no DOM; everything is unit-tested
     amount.ts, reference.ts, iban.ts, payment.ts, template.ts, instructions.ts, format.ts, accents.ts
     data.ts                 AppData: everything the app keeps between runs
     catalogue.ts            Vakioviitteet, events and links: the rules for changing them
+    debts.ts                Perintä's cases: contacts, amount, closing, the page's groups
     links.ts                What a link is for, saving a link, the rows of the saved list
     settings.ts             Settings model, validation, the transfer file's settings and export
     transfer.ts             The transfer file's vakioviitteet, events and links: checking and merging
@@ -52,6 +53,7 @@ src/
       names.ts, references.ts  Name word sets and tiers; references in free text
       match.ts              Decisions, used payments, the matching steps, amounts, totals
       messages.ts           Reminder and collection texts, BCC line, tab-separated list
+      debts.ts              Which registrant has which collection case, who can be moved to Perintä
       store.ts              Decisions and mappings by event id, pure
       settings.ts           Maksuvalvonta settings, defaults, parsing, validation
       index.ts              runTaxman: the orchestrator
@@ -68,11 +70,13 @@ src/
   ui/                       One module per part of the page
     bookkeeping/            view.ts (intake, summary, download), results.ts, cards.ts
     taxman/                 view.ts (events, range, intake), mapping.ts, results.ts (cards, decisions), copy.ts, follow.ts
+    debts/                  Perintä: view.ts, rows.ts (texts)
     references/             Vakioviitteet: view.ts, rows.ts (texts and order), dialog.ts
     help/                   render.ts (Markdown → HTML, heading slugs), view.ts
     start-view.ts           The start-up error and its choices
     save-notice.ts          "Muutoksia ei voitu tallentaa", until the changes are written
-    confirm.ts              askConfirm, the only way to ask a question
+    confirm.ts              askConfirm, the only way to ask a question, with an optional tick box
+    inline.ts               openInline: swaps a row's buttons for a small form; used by Maksuvalvonta and Perintä
     event-dialog.ts         Adding and editing an event; used by Vakioviitteet and Maksulinkit
     settings-view.ts, payment-form.ts, summary.ts, instructions.ts, saved-list.ts, appearance.ts, toast.ts, dom.ts
   styles/                   tokens.css (all colours), base, layout, components, print
@@ -135,15 +139,21 @@ The report's customer name and phone columns are never read into `ReportRow`; th
 
 ## Maksuvalvonta
 
-Maksuvalvonta follows the same pattern: [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/taxman/view.ts) keeps the dropped files, the registration tables and the selected events in its closure and calls `runTaxman` in [`domain/taxman/index.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/index.ts) on every change. `app.ts` calls `taxmanView.close()` on every route change except to Maksuvalvonta and to the guide; "Tyhjennä" drops the files but keeps the selection.
+Maksuvalvonta follows the same pattern: [`ui/taxman/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/taxman/view.ts) keeps the dropped files, the registration tables and the selected events in its closure and calls `runTaxman` in [`domain/taxman/index.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/index.ts) on every change. `app.ts` calls `taxmanView.close()` on every route change except to Maksuvalvonta, to Perintä and to the guide, because the treasurer looks at the cases in the middle of a check. The start menu does forget the files, so Perintä has a direct link back, "Takaisin Maksuvalvontaan", when `hasFiles()` is true. "Tyhjennä" drops the files but keeps the selection.
 
-The view draws itself again on every change of the store. A change made elsewhere, such as the undo of a deleted link, would close a note that is being typed, so it waits until the form is closed; [`follow.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/taxman/follow.ts) decides that. While a change is waiting the results are older than the data, so a button that asks for a confirmation draws the page again instead of asking.
+The view draws itself again on every change of the store. A change made elsewhere, such as the undo of a deleted link, would close a note that is being typed, so it waits until the form is closed; [`follow.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/taxman/follow.ts) decides that. While the page is hidden behind Perintä or the guide, every change waits, and the page is drawn when it is opened again. While a change is waiting the results are older than the data, so a button that asks for a confirmation draws the page again instead of asking.
 
-Unlike Kirjanpito, Maksuvalvonta persists something: the manual decisions (which contain registrants' e-mails or names) and the per-event column mappings. They are in the database under the event's id; the decisions are deleted when the event is marked checked. After that only the ids of some payments stay, without names. None of this goes into the transfer file. It also reads the report's customer name, from its own column setting, into its own payment model; Kirjanpito's `ReportRow` stays without it. The data flow, the matching rules and the storage lifecycle are on [Payment tracking](Payment-Tracking).
+Unlike Kirjanpito, Maksuvalvonta persists something: the manual decisions (which contain registrants' e-mails or names) and the per-event column mappings. They are in the database under the event's id; the decisions are deleted when the event is marked checked. After that only the ids of some payments stay, without names, and the [collection cases](#perintä) of those the treasurer moved to Perintä. None of this goes into the transfer file. It also reads the report's customer name, from its own column setting, into its own payment model; Kirjanpito's `ReportRow` stays without it. The data flow, the matching rules and the storage lifecycle are on [Payment tracking](Payment-Tracking).
+
+## Perintä
+
+Perintä (`#/perinta`) is the treasurer's list of the people whose payment is still expected. In the code a [perintätapaus](Glossary#perintätapaus) is a `Debt`; the Finnish word is only in texts and in the route. The rules are in [`domain/debts.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/debts.ts) and the page in [`ui/debts/view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/debts/view.ts). It needs no files: everything it shows comes from the store, and it is drawn again on every change. A form that is open in another row is moved to the new row as the same element, so typed text stays. The selection, the chosen messages and the opened contact lists live in the view and are dropped when the page is left.
+
+A case gets into the data only through a transfer button on a Maksuvalvonta result card. How that works, and how a case finds its registrant again, is on [Payment tracking](Payment-Tracking#collection-cases).
 
 ## Data and storage
 
-`AppData` in [`domain/data.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/data.ts) is everything the app keeps: the settings, the catalogue (vakioviitteet, events, links), Maksuvalvonta's decisions and mappings, and the used payments. The whole of it is in memory while the app runs, so the views read it synchronously.
+`AppData` in [`domain/data.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/data.ts) is everything the app keeps: the settings, the catalogue (vakioviitteet, events, links), Maksuvalvonta's decisions and mappings, the used payments, and Perintä's cases with their contacts (`debts`). The whole of it is in memory while the app runs, so the views read it synchronously.
 
 ```mermaid
 flowchart LR
@@ -170,7 +180,14 @@ The SQL is in TypeScript; Rust only runs it. [`src-tauri/src/lib.rs`](https://gi
 
 ### The schema
 
-`MIGRATIONS` in [`schema.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/db/schema.ts) has one entry per schema version, and SQLite's `user_version` tells how many of them a file has. Each missing entry runs in its own transaction together with its version number. **A released entry is never edited; a change to the schema is a new entry.** The tables are `meta`, `settings` (one JSON row), `standard_refs`, `events`, `links`, `decisions`, `mappings` and `used_payments`. The rows under an event are deleted with it (`ON DELETE CASCADE`).
+`MIGRATIONS` in [`schema.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/db/schema.ts) has one entry per schema version, and SQLite's `user_version` tells how many of them a file has. Each missing entry runs in its own transaction together with its version number. **A released entry is never edited; a change to the schema is a new entry.** The tables are `meta`, `settings` (one JSON row), `standard_refs`, `events`, `links`, `decisions`, `mappings` and `used_payments`, and from version 2 on `debts` and `debt_contacts`. The rows under an event are deleted with it, and a case's contacts with the case (`ON DELETE CASCADE`).
+
+| Version | Released in | What it added |
+|---|---|---|
+| 1 | 2.0.0 | The first eight tables |
+| 2 | 2.1.0 | `debts` (one case per event and registrant id, `amount_cents` above 0) and `debt_contacts` (`type` is `reminder`, `collection` or `other`). Existing rows are not touched |
+
+A version 2 database does not open in 2.0.0, which shows the `newer` failure below.
 
 ### Startup
 
@@ -191,7 +208,7 @@ In a browser there is no database. [`preview.ts`](https://github.com/jerealeksan
 
 **Never use the browser's `confirm`, `alert` or `prompt`.** In the desktop app `tauri-plugin-dialog` replaces them with functions that return a promise. A promise is always truthy, so `if (!confirm(…)) return;` never stopped anything there, and deletions went through without an answer. In a browser the same code worked, which is why nobody noticed.
 
-`askConfirm` in [`ui/confirm.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/confirm.ts) is the only way to ask. It shows a dialog of the page, with "OK" and "Peruuta", and resolves to a real boolean; Escape or moving to another view means no. [`confirm.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/confirm.test.ts) searches every source file and fails if one uses a native dialog.
+`askConfirm` in [`ui/confirm.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/confirm.ts) is the only way to ask. It shows a dialog of the page, with "OK" and "Peruuta", and resolves to a real boolean; Escape or moving to another view means no. An optional second argument, a `Tick` with a `label`, a `hint` and a `value`, adds a tick box between the question and the buttons. `value` is its initial state and, once the question is closed, the treasurer's choice. It counts only when the answer was yes. [`confirm.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/confirm.test.ts) searches every source file and fails if one uses a native dialog.
 
 ## Routing
 
@@ -204,6 +221,8 @@ In a browser there is no database. [`preview.ts`](https://github.com/jerealeksan
 | `#/viitteet` | Vakioviitteet | `references-view` |
 | `#/kirjanpito` | Kirjanpito | `bookkeeping-view` |
 | `#/maksuvalvonta` | Maksuvalvonta | `taxman-view` |
+| `#/perinta` | Perintä | `debts-view` |
+| `#/perinta/<case-id>` | Perintä, with focus on that case; an unknown id opens the page as usual | `debts-view` |
 | `#/asetukset` | Settings | `settings-view` |
 | `#/asetukset/pohja` | Settings, with the instruction template opened | `settings-view` |
 | `#/ohje` | User guide | `help-view` |

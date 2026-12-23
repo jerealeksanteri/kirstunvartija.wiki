@@ -2,7 +2,7 @@
 
 Maksuvalvonta is the app's payment tracker, at `#/maksuvalvonta`. The treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)) selects events ([tapahtuma](Glossary#tapahtuma)) whose due date has passed, drops the MobilePay report, optionally the [OP](Glossary#op) statement ([tiliote](Glossary#tiliote)), and one MS Forms registration export per event. The tool matches every registration ([ilmoittautuminen](Glossary#ilmoittautuminen)) to the payments and says who has paid, who has not, and which payments need a person to decide.
 
-The design spec is [`2026-12-17-the-taxman-design.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/superpowers/specs/2026-12-17-the-taxman-design.md) (Finnish). Events, several events on one [vakioviite](Glossary#vakioviite) and the database came later, in [`2026-12-23-vakioviitteet-tietokanta-design.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/superpowers/specs/2026-12-23-vakioviitteet-tietokanta-design.md). This page describes the rules as built, including the refinements made during implementation.
+The design spec is [`2026-12-17-the-taxman-design.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/superpowers/specs/2026-12-17-the-taxman-design.md) (Finnish). Events, several events on one [vakioviite](Glossary#vakioviite) and the database came later, in [`2026-12-23-vakioviitteet-tietokanta-design.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/superpowers/specs/2026-12-23-vakioviitteet-tietokanta-design.md). Perintä and its collection cases are in [`2026-12-23-perinta-design.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/superpowers/specs/2026-12-23-perinta-design.md). This page describes the rules as built, including the refinements made during implementation.
 
 The guiding rule: **a wrong "paid" is the worst failure.** A wrong "unpaid" is noticed when the person replies to the reminder; a wrong "paid" silently loses the money. So only certain pairs are assigned automatically, and everything else is a suggestion or a list.
 
@@ -44,7 +44,7 @@ interface TaxmanRun {
 
 Without any usable payment file the run stops with `Lisää MobilePayn raportti tai OP:n tiliote.` An event without a registration file (`Lisää tapahtuman ilmoittautumiset.`), with an unreadable one, or with a mapping that is not ready (`Valitse sarakkeille roolit, niin maksut tarkistetaan.`) is "not ready": it gets a card with the reason. When its vakioviite has only this event, its payments are listed as paid without registering, and it takes part in nothing else; with several events the [not-ready rule](#events-that-are-not-ready) applies.
 
-Like Kirjanpito, file contents, registrants and results live only in the view's closure. [`app.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/app.ts) calls `taxmanView.close()` on every route change except to Maksuvalvonta itself and to the user guide. "Tyhjennä" drops the files but keeps the selection and the decisions.
+Like Kirjanpito, file contents, registrants and results live only in the view's closure. [`app.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/app.ts) calls `taxmanView.close()` on every route change except to Maksuvalvonta itself, to Perintä and to the user guide. "Tyhjennä" drops the files but keeps the selection and the decisions.
 
 ## Events
 
@@ -378,12 +378,13 @@ An automatically assigned payment can be corrected with "Ei kuulu tälle" next t
 Checking and reopening are in [`lifecycle.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/lifecycle.ts). The status, the decisions and the used payments change in one save.
 
 1. A decision is stored as soon as it is made, so an interrupted check can continue later with the same files.
-2. "Merkitse tarkistetuksi" asks for confirmation (`Merkitäänkö … tarkistetuksi? Tapahtuman tallennetut päätökset (N kpl) poistetaan.`), then sets the event to `checked`, deletes **all** its decisions, so personal data does not stay, and remembers some of the payments as [used](#used-payments).
+2. "Merkitse tarkistetuksi" asks for confirmation (`Merkitäänkö … tarkistetuksi? Tapahtuman tallennetut päätökset (N kpl) poistetaan.`, and when someone who owes has no [collection case](#collection-cases), `N maksamatonta tai vajaasti maksanutta ei ole perinnässä. Heidän tietonsa eivät säily.`), then sets the event to `checked`, deletes **all** its decisions, so personal data does not stay, and remembers some of the payments as [used](#used-payments).
 3. "Sulje tarkistamatta" in the event list does the same without a run, also for an event that cannot be selected. It is for an event that was checked elsewhere or will not be checked; an open earlier event would otherwise keep the next one's payments from being automatic.
 4. "Avaa uudelleen" sets the event back to `unchecked` and forgets its used payments. The deleted decisions do not come back. The mapping is kept, because it holds no personal data.
 5. "Poista tallennetut päätökset" deletes the decisions after a confirmation, leaving the event unchecked.
 6. "Tyhjennä" never deletes decisions: an accidental click must not lose unfinished work.
-7. Deleting an event on the Vakioviitteet page deletes its links, decisions, mapping and used payments. Deleting a link deletes only the link.
+7. Deleting an event on the Vakioviitteet page deletes its links, decisions, mapping, used payments and collection cases. Deleting a link deletes only the link.
+8. None of the steps above except deleting the event touches the event's collection cases.
 
 ### Used payments
 
@@ -393,11 +394,52 @@ So `markChecked` stores a `UsedPayment` for each such payment: the payment id an
 
 In a later run these payments are left out, unless a decision takes them, and the notice `N maksua on jo käytetty tarkistetuissa tapahtumissa: ….` names the events.
 
+### Collection cases
+
+A result card forgets its people when the files are closed. Those the treasurer still expects money from are moved to Perintä, where each is a case ([perintätapaus](Glossary#perintätapaus)): `Debt` in [`domain/debts.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/debts.ts), with the event, the registrant id, the name, the e-mail, the missing amount, a note, the day it was made and the contacts ([yhteydenotto](Glossary#yhteydenotto)). The stage is not stored: without contacts a case is in "Ei yhteyttä", otherwise in "Odottaa maksua". The event's name, dates, reference and link are always read from the event.
+
+**Moving.** "Siirrä perintään" on an unpaid or short row moves one person; "Siirrä kaikki perintään" and "Siirrä vajaasti maksaneet perintään" move the list. `newDebts` in [`taxman/debts.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/debts.ts) picks who can be moved:
+
+- The amount is `missingCents`: expected minus paid. Without an expected amount there is no button, and the list's toast counts those left out.
+- Whoever has a case already is skipped. The list also skips the ambiguous ones (below); their own button moves them, unless a case of the event already uses their registrant id (the database allows one case per event and id).
+- `transferQuestion` asks first when someone on the list may have paid: no statement, no report, or open suggestions in the event. Nothing is moved from results that are older than the data; the page is drawn again instead.
+
+**Linking a case to a registrant.** The registrant id is not stable. It changes when another column gets the e-mail role, and the ` #2` of a shared e-mail depends on the row order, so it can move to another person when a row is deleted. A case shown on the wrong person's row could make the treasurer collect from someone who has paid. So `linkDebts` works within one event and never guesses:
+
+1. The same registrant id, and also the same name when the registrant has an e-mail. Without an e-mail the id is enough, because it comes from the response number or from the name itself.
+2. Of what is left: the same e-mail and the same name, when exactly one case and one registrant have that pair.
+3. If a case and a registrant with the same e-mail are still left, that registrant is `ambiguous`: the row says `Samalla sähköpostilla on avoin perintätapaus – tarkista Perinnästä.` So is a registrant without a case whose id another case uses.
+
+Names are compared as [word sets](#names-and-tiers), so order and case do not matter. What happens when a name is corrected in the registration file after the move depends on the [registrant id](#column-mapping):
+
+| The registrant has | After the correction |
+|---|---|
+| An e-mail | The row is ambiguous, although the case is the same person's: a needless "check this" is better than a case on the wrong row |
+| No e-mail, but a response number | The case stays linked, whatever the name is |
+| Neither | The id is made of the name, so it changes. The case counts as not found and the row offers "Siirrä perintään" again, as does the list's button. Moving the person would make a second case for the same payment, so the treasurer has to look in Perintä first |
+
+Cases that fit nobody in the file are counted on the card (`N perintätapausta ei löydy ilmoittautumisista. Tarkista ne Perinnästä.`).
+
+**On the card.** A linked row shows `debtNote` and a link to the case, `#/perinta/<id>`:
+
+| Registrant | Text |
+|---|---|
+| Unpaid or short, the amount is what is missing | `Perinnässä · 15,00 € · viimeksi 12.1.2027` or `… · ei yhteyttä` |
+| Unpaid or short, the amounts differ | `Perinnässä 15,00 € · puuttuu nyt 10,00 €`, with "Päivitä perinnän summa" |
+| Any other status | `Perintätapaus on yhä auki.` |
+
+The app never changes the amount or closes a case by itself: the treasurer may have lowered the amount after a cash payment. Because the list Maksettu is closed at first, the summary also has `N maksaneella on yhä avoin perintätapaus.`, and for the ambiguous ones who have paid `N maksaneella voi olla avoin perintätapaus. Tarkista Perinnästä.` The BCC lists and messages still include those who have a case. `leftOut`, the count in the "Merkitse tarkistetuksi" question and, when the event has ready results on the page, in the "Sulje tarkistamatta" question, includes the ambiguous ones.
+
+**Closing.** "Merkitse maksetuksi" and "Luovu saatavasta" delete the case, its contacts and its note in one save, after a question. There is no undo. For an unchecked event whose registration file is open in Maksuvalvonta, the question has the tick box "Merkitse myös selvitetyksi Maksuvalvonnassa" (on for a waived case, off for a paid one), because otherwise someone who paid in cash would be unpaid again in the next run. `closeDebt` then adds a `resolveRegistrant` decision with a fixed note, `Maksettu (Perintä)` or `Luovuttu saatavasta`, never the case's own note. It follows the [lifecycle](#lifecycle) of decisions: the registrant id, usually the e-mail but the response number or the name when there is no e-mail, stays until the event is marked checked. The box is not shown when the registrant is already marked resolved (`canResolve`).
+
+**Whom the mark is for.** The case's stored registrant id may belong to another person by now, so it is never used for the mark. `registrantOf` reads the event's open registration file and gives the registrant to whom `linkDebts` links the case; the decision gets that id. The box is not shown when the case is linked to nobody, when no file is open, or when its columns or prices are not in order: the person can then be marked resolved by hand. The payment files are not needed for this. If the file's rows change after the mark, the id can still move to another person with the same e-mail. So a resolved registrant whose e-mail another registrant of the event also has (`sharesEmail`) shows `Sama sähköposti on usealla – tarkista, että merkintä kuuluu hänelle.` in Selvitetyt, also when the mark was made by hand.
+
 ### What is stored where
 
 | Data | Personal data? | Table in the database | In the transfer file? |
 |---|---|---|---|
 | Manual decisions: payment id, registrant id (e-mail, response number or normalised name), type, note | Yes | `decisions` | No |
+| Collection cases: registrant id, name, e-mail, amount, note, day; contacts with date and way | Yes, until the case is closed or its event deleted, also after the event is checked | `debts`, `debt_contacts` | No |
 | Used payments: payment id and event id | No names | `used_payments` | No |
 | Per-event mappings: headers, roles, the price values that have an amount, and whether the prices are confirmed | No (only answer options that were given a price) | `mappings` | No |
 | Mapping templates: name, headers and roles | No | `settings` | Yes |
@@ -406,7 +448,7 @@ In a later run these payments are left out, unless a decision takes them, and th
 
 How the changes reach the database is on [Architecture](Architecture#data-and-storage). `parseState` in `store.ts` reads the decisions and mappings of the old version during the move: an unknown version gives an empty state, and malformed decisions or roles are dropped one by one.
 
-Dropped files, registrant lists, payer names and results are never stored. Names, e-mails, messages, notes and mapping example values carry `.bk-private`, which [`print.css`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/styles/print.css) hides in print; nothing goes to the console.
+Dropped files, registrant lists, payer names and results are never stored; of the registrants, only those the treasurer moves to Perintä are. Names, e-mails, messages, notes and mapping example values carry `.bk-private`, which [`print.css`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/styles/print.css) hides in print; nothing goes to the console.
 
 ## Copy outputs
 
@@ -414,7 +456,7 @@ Dropped files, registrant lists, payer names and results are never stored. Names
 
 - **BCC line:** the unique, trimmed, lower-cased e-mails of the unpaid (or short) registrants, sorted, joined with `; `. Registrants without an e-mail are named under the button (`N maksamattomalla ei ole sähköpostia: …`), in a `.bk-private` span. Without a statement the unpaid BCC copy asks `… Kopioidaanko silti?` first.
 - **Unregistered list:** tab-separated with the header `Nimi`, `Summa`, `Päivä`, `Kanava`, `Viesti`; amounts in clipboard form (`1234,50`).
-- **Reminder and collection messages:** the templates from the settings (defaults in [`taxman/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/settings.ts), Finnish and English), rendered as plain text with `renderPlainWith(template, values, MESSAGE_KEYS)` from [`template.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/template.ts). The keys are the payment instruction's plus `{nimi}`. At event level `{summa}` is the price or prices (`15,00 € / 20,00 €`) and `{nimi}` is empty; per person `{summa}` is the missing amount and `{nimi}` the display name. `{linkki}` is set only for a one-price event. A line or `[ … ]` part whose placeholder is empty is left out, so `Hei[ {nimi}],` works for both. A missing payment link is not an issue in these templates (`findTemplateIssues(t, MESSAGE_KEYS, false)`).
+- **Reminder and collection messages:** the templates from the settings (defaults in [`taxman/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/settings.ts), Finnish and English), rendered as plain text with `renderPlainWith(template, values, MESSAGE_KEYS)` from [`template.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/template.ts). The keys are the payment instruction's plus `{nimi}`. At event level `{summa}` is the price or prices (`15,00 € / 20,00 €`) and `{nimi}` is empty; per person `{summa}` is the missing amount and `{nimi}` the display name. `{linkki}` is set only for a one-price event. In Perintä (`debtMessageValues`) `{nimi}` and `{summa}` are the case's, and `{linkki}` is set only when the case's amount is that one price, because the link would ask for the wrong amount. The reminder is preselected there until a reminder or a collection contact is recorded (`defaultMessage`): the default collection text claims that the person has been reminded. A line or `[ … ]` part whose placeholder is empty is left out, so `Hei[ {nimi}],` works for both. A missing payment link is not an issue in these templates (`findTemplateIssues(t, MESSAGE_KEYS, false)`).
 
 ## Future work
 

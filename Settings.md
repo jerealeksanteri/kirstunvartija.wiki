@@ -91,7 +91,7 @@ The section "Maksuvalvonta" is a second collapsed panel, after "Kirjanpito", and
 | `mappingTemplates` | `Mäppäyspohjat` (a list with "Poista"; empty: `Ei tallennettuja pohjia.`) | `[]` |
 
 - The two column names are Maksuvalvonta's own and deliberately not in `mpColumns`: `detectKind` requires every `mpColumns` name, so adding them there would make a report without them unknown in Kirjanpito too.
-- The template editors offer chips for the message keys (`{tapahtuma}`, `{summa}`, `{erapaiva}`, `{viite}`, `{nimi}`, `{linkki}`, `{saaja}`, `{tilinumero}`, `{bic}`) and list issues from `findTemplateIssues(t, MESSAGE_KEYS, false)`: an unknown key gives `Tuntematon kenttä …`, a missing payment link is not an issue. What the keys mean is on [Payment tracking](Payment-Tracking#copy-outputs).
+- The template editors offer chips for the message keys (`{tapahtuma}`, `{summa}`, `{erapaiva}`, `{viite}`, `{nimi}`, `{linkki}`, `{saaja}`, `{tilinumero}`, `{bic}`) and list issues from `findTemplateIssues(t, MESSAGE_KEYS, false)`: an unknown key gives `Tuntematon kenttä …`, a missing payment link is not an issue. What the keys mean is on [Payment tracking](Payment-Tracking#copy-outputs). Perintä uses the same two templates.
 - A mapping template holds a name and roles by header, never prices or answers, so it can travel in the transfer file. Templates are added from Maksuvalvonta ("Tallenna pohjaksi", toast `Pohja tallennettu.`); `app.ts` validates and stores the settings with the new template, or shows `Pohjaa ei voitu tallentaa.`
 - "Palauta oletukset" resets the sales point, the column names and the templates (`Oletukset palautettu – tallenna, jos haluat pitää ne.`) and keeps the mapping templates.
 
@@ -119,7 +119,9 @@ Fully blank sales point rows are ignored. The sales points matter to Kirjanpito 
 
 ## Transfer file
 
-"Vie tiedot" (export) saves `kirstunvartija-tiedot-<slug of the association name>.json`. The file is how the settings and the catalogue move to the next treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)) or another computer. Maksuvalvonta's decisions, per-event mappings and used payments are not in it, and neither is the light/dark choice. It does have the names the user typed for vakioviitteet, events and links.
+"Vie tiedot" (export) saves `kirstunvartija-tiedot-<slug of the association name>.json`. The file is how the settings and the catalogue move to the next treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)) or another computer. Maksuvalvonta's decisions, per-event mappings and used payments are not in it, and neither are Perintä's cases ([perintätapaus](Glossary#perintätapaus)) or the light/dark choice. It does have the names the user typed for vakioviitteet, events and links.
+
+**Open cases stay behind on purpose:** they hold names, e-mails and notes, so the treasurer settles or waives them before handing over. When there are any, `exportNote` in [`ui/debts/rows.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/debts/rows.ts) says so beside "Vie tiedot": `N avointa perintätapausta ei siirry tiedoston mukana. Selvitä ne ennen kuin rahastonhoitaja vaihtuu.` An import does not change the cases already in the app. A copy of the whole database does contain them.
 
 `toSettingsFile(settings, catalogue)` writes version 4:
 

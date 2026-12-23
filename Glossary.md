@@ -6,7 +6,7 @@ Row type names (`Toteutunut`, `Maksu suunniteltu`, …) are the values of the `T
 
 ## Names in the code
 
-Until MobilePay Helper 1.2.0 the app and its tools had English names. The code keeps some of them: `taxman` is Maksuvalvonta, `bookkeeping` is Kirjanpito and `links` is Maksulinkit. The app identifier and the storage keys keep `mobilepay-helper` or its short form `mph`, because changing them would lose stored data; the package names and the transfer file's `app` field keep it too. The repository was called `mobilepay-helper` until 1.3.0. GitHub redirects the old address, which 1.3.0 and earlier versions link to, as long as no new repository takes that name.
+Until MobilePay Helper 1.2.0 the app and its tools had English names. The code keeps some of them: `taxman` is Maksuvalvonta, `bookkeeping` is Kirjanpito and `links` is Maksulinkit. Perintä came later, and its code word is `debt`. The app identifier and the storage keys keep `mobilepay-helper` or its short form `mph`, because changing them would lose stored data; the package names and the transfer file's `app` field keep it too. The repository was called `mobilepay-helper` until 1.3.0. GitHub redirects the old address, which 1.3.0 and earlier versions link to, as long as no new repository takes that name.
 
 ## Terms
 
@@ -62,6 +62,10 @@ OP Financial Group, the association's bank. The app reads OP's account statement
 
 "Fees deducted". The MobilePay row type that deducts the day's fees from the balance (negative `Summa`). The app's fee total is the sum of these rows, so a fee is never counted twice.
 
+### perintätapaus
+
+"Collection case". One person, one event and one missing amount that the treasurer is still waiting for. Someone who owes for two events has two cases. A case is made only when the treasurer moves an unpaid or short registrant from Maksuvalvonta to Perintä, and it is deleted when the treasurer closes it as paid or waived. Marking the event checked does not delete it. See [Payment tracking](Payment-Tracking#collection-cases). In the code: `Debt`.
+
 ### rahastonhoitaja
 
 "Treasurer". The association's volunteer who keeps the books once a month. The role usually changes every year, which is why the app must be usable without anyone explaining it.
@@ -113,3 +117,7 @@ OP Financial Group, the association's bank. The app reads OP's account statement
 ### viite
 
 "Reference". A Finnish bank reference number in general. On the statement, the `Viite` column; in this app usually either a tilitysviite (on payout rows) or a vakioviite (in a payment's message).
+
+### yhteydenotto
+
+"Contact". A date and a way (Muistutus, Perintä or Muu: reminder, collection or other) in which the treasurer has contacted the person of a perintätapaus. The treasurer records it by hand, because the app sends no messages and does not know whether a copied one was sent. A case without contacts is in the group "Ei yhteyttä", the others in "Odottaa maksua". In the code: `DebtContact`.

@@ -2,7 +2,7 @@
 
 # Kirstunvartija: technical wiki
 
-Kirstunvartija is a small desktop app for Finnish associations. It has four tools:
+Kirstunvartija is a small desktop app for Finnish associations. It has five tools:
 
 - **Maksulinkit** makes MobilePay payment links, QR codes and e-mail-ready payment instructions, with an optional [vakioviite](Glossary#vakioviite) in the link.
 - **Vakioviitteet** keeps the association's vakioviitteet and their events ([tapahtuma](Glossary#tapahtuma)) from year to year. The other tools get the event's name, dates and prices from here.
@@ -13,6 +13,7 @@ Kirstunvartija is a small desktop app for Finnish associations. It has four tool
   - separates the previous year's sales ([siirtosaamiset](Glossary#siirtosaamiset)) in January;
   - builds a per-sales-point voucher attachment from the original report rows.
 - **Maksuvalvonta** checks which of an event's registrants have paid: it matches an MS Forms registration export to the MobilePay report and the statement's incoming transfers, assigns only certain pairs automatically, and lists the rest for the treasurer to decide, with copyable e-mail lists and reminder messages ([Payment tracking](Payment-Tracking)).
+- **Perintä** is the treasurer's list of the people whose payment is still expected: one [perintätapaus](Glossary#perintätapaus) per person and event, with the contacts made. The treasurer moves people there from Maksuvalvonta and closes the case when the money has come ([Collection cases](Payment-Tracking#collection-cases)).
 
 The user is the association's treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)), who is not a programmer and uses the app once a month and after each event's due date. Their guide is in Finnish, in the repository at [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md), and inside the app at `#/ohje`.
 
@@ -27,7 +28,7 @@ This wiki is for the developer who maintains the app. It explains the rules the 
 | [File formats](File-Formats) | The OP statement and the MobilePay report: columns, encoding, formats, row types, sources |
 | [Recognition rules](Recognition-Rules) | How files, MobilePay statement rows, references and row types are recognised |
 | [Settlements and reconciliation](Settlements-and-Reconciliation) | Saldo chain, joining files, settlement periods, matching, totals, voucher lines, the year boundary |
-| [Payment tracking](Payment-Tracking) | Maksuvalvonta: events, reading the files and Forms exports, column mapping, matching tiers, several events on one vakioviite, decisions and their storage |
+| [Payment tracking](Payment-Tracking) | Maksuvalvonta: events, reading the files and Forms exports, column mapping, matching tiers, several events on one vakioviite, decisions and their storage; Perintä's collection cases |
 | [Download gate](Download-Gate) | The app's most important promise and every condition that blocks downloads |
 | [Byte-exact outputs](Byte-Exact-Outputs) | How the cleaned statement and the voucher attachment are cut from the original bytes |
 | [Settings](Settings) | Bookkeeping and Maksuvalvonta settings, defaults, validation, the transfer file and storage keys |
@@ -38,4 +39,4 @@ This wiki is for the developer who maintains the app. It explains the rules the 
 
 ## Ground rules in one paragraph
 
-All money is integer cents. File contents live only in memory and are never written to storage, disk or the console, except the files the user saves. The one exception for personal data is Maksuvalvonta's manual decisions, which are stored in the local database until the event is marked checked. The repository is public, so it holds only invented data. When the app does not recognise something, it shows it instead of guessing. Details are on [Development](Development).
+All money is integer cents. File contents live only in memory and are never written to storage, disk or the console, except the files the user saves. There are two exceptions for personal data, both in the local database only: Maksuvalvonta's manual decisions, until the event is marked checked, and Perintä's cases, until the treasurer closes them. The repository is public, so it holds only invented data. When the app does not recognise something, it shows it instead of guessing. Details are on [Development](Development).
