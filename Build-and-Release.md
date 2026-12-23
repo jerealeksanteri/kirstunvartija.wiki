@@ -40,15 +40,16 @@ git push --follow-tags   # the tag starts the Release workflow
 [`release.yml`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/workflows/release.yml) runs on a `v*` tag:
 
 1. **Test** (Ubuntu): `npm ci`, typecheck, tests, the Rust tests of the database bridge, and a check that the tag equals `v` + the `package.json` version. A tag made by hand that does not match fails here; always tag with `npm version`.
-2. **Build**, three jobs in parallel (`fail-fast: false`), each with `tauri-apps/tauri-action`:
+2. **Draft**: [`scripts/draft-release.sh`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/scripts/draft-release.sh) creates one draft release named "Kirstunvartija vX.Y.Z", or uses the draft that already has the tag, and passes its id to the next jobs. It is made before the builds, because builds that finish at the same moment would each create a draft of their own. It stops when the release is already published or when several drafts have the tag. The Finnish release notes, with the update instructions, the download table and the first-launch warnings, are in [`.github/release-notes.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/release-notes.md).
+3. **Build**, three jobs in parallel (`fail-fast: false`), each with `tauri-apps/tauri-action`:
    - macOS: a universal app (Apple Silicon and Intel) on the `macos-15-intel` runner, because the arm64 pool is often short of capacity;
    - Linux on `ubuntu-22.04` (an older glibc, so the AppImage and `.deb` run on more distributions), also `.rpm`;
    - Windows: `-setup.exe` and `.msi`.
 
-   The jobs upload to one **draft** release named "Kirstunvartija vX.Y.Z", whose Finnish release notes include the update instructions, the download table and the first-launch warnings.
-3. **Publish** (only for tags): once all builds succeed, `gh release edit … --draft=false --latest` makes the release public.
+   All of them upload to the draft.
+4. **Publish** (only for tags): once all builds succeed, the draft is made public as the latest release.
 
-Running the workflow by hand (Actions → Release → Run workflow) builds a draft only, for testing; nothing is published. The draft gets the tag name `test-vX.Y.Z`, because `tauri-action` uploads into any release that already has the tag, also a published one. To test an update, raise the version on the branch first with `npm version X.Y.Z --no-git-tag-version`; when that version is released, tag it with `npm version X.Y.Z --allow-same-version` instead of `minor` or `patch`. Delete test drafts afterwards.
+Running the workflow by hand (Actions → Release → Run workflow) builds a draft only, for testing; nothing is published. The draft gets the tag name `test-vX.Y.Z`, so it never meets the draft or the release of the version itself. To test an update, raise the version on the branch first with `npm version X.Y.Z --no-git-tag-version`; when that version is released, tag it with `npm version X.Y.Z --allow-same-version` instead of `minor` or `patch`. Delete test drafts afterwards.
 
 ### Unsigned builds
 
