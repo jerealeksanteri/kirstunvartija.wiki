@@ -78,9 +78,9 @@ src/
     confirm.ts              askConfirm, the only way to ask a question, with an optional tick box
     inline.ts               openInline: swaps a row's buttons for a small form; used by Maksuvalvonta and Perintä
     event-dialog.ts         Adding and editing an event; used by Vakioviitteet and Maksulinkit
-    settings-view.ts, payment-form.ts, summary.ts, instructions.ts, saved-list.ts, appearance.ts, toast.ts, dom.ts
+    settings-view.ts, payment-form.ts, summary.ts, instructions.ts, saved-list.ts, appearance.ts, app-icon.ts, toast.ts, dom.ts
   styles/                   tokens.css (all colours), base, layout, components, print
-src-tauri/                  Desktop shell: tauri.conf.json, capabilities/default.json, src/lib.rs, icons
+src-tauri/                  Desktop shell: tauri.conf.json, capabilities/default.json, src/lib.rs, app-icon.svg, icons
   db/                       The crate kirstunvartija-db: opens the SQLite file and runs statements
 .github/workflows/          ci.yml (every push and PR) and release.yml (desktop builds on version tags)
 ```

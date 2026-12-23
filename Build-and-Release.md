@@ -22,6 +22,23 @@ npm run help:fixtures  # invented files for the guide's screenshots (see Testing
 - `npm run desktop:dev` uses its own database, `kirstunvartija-dev.db`, but in the same folder as the installed app, and the web view's storage may be shared with it. To check the desktop app on a computer with real data, isolate it first ([Testing](Testing#checking-the-desktop-app)).
 - `marked` and `tsx` are pinned to exact versions in `package.json`; update them on purpose, not by a range.
 
+## The app icon
+
+[`src-tauri/app-icon.svg`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/app-icon.svg) is the only drawing of the icon, a chest that keeps watch. The header mark and the tab icon are made from it at runtime, on the chosen accent colour ([`src/ui/app-icon.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/app-icon.ts)). The desktop icons are always blue. After changing the drawing, make them again:
+
+```sh
+npx tauri icon src-tauri/app-icon.svg -o <temporary folder>
+# Windows: without the margin that macOS expects, so that the eyes can be seen at 16 px
+sed 's/viewBox="0 0 1024 1024"/viewBox="100 100 824 824"/' src-tauri/app-icon.svg > <temporary folder>/windows.svg
+npx tauri icon <temporary folder>/windows.svg -o <temporary folder>/windows
+# macOS 26: without the images of 32 px and less, which it would shrink onto a grey plate
+iconutil -c iconset -o <temporary folder>/mac.iconset <temporary folder>/icon.icns
+rm <temporary folder>/mac.iconset/icon_16x16.png <temporary folder>/mac.iconset/icon_16x16@2x.png <temporary folder>/mac.iconset/icon_32x32.png
+iconutil -c icns -o <temporary folder>/icon.icns <temporary folder>/mac.iconset
+```
+
+Copy `icon.ico` from the second folder, and the other four files that `bundle.icon` in `tauri.conf.json` lists from the first one, into `src-tauri/icons/`; the command also makes files for stores and phones, which the app does not use. A test checks that the folder has exactly the listed files, and that the drawing has the colour and the frame that `app-icon.ts` replaces. The guide's screenshots show the header mark, so retake them too ([Testing](Testing#help-fixtures-and-the-guides-screenshots)).
+
 ## Versioning
 
 The version lives in **one place**: `version` in [`package.json`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/package.json). `tauri.conf.json` reads it (`"version": "../package.json"`), `Cargo.toml` has a placeholder `0.0.0`, and the app imports it as `APP_VERSION` and shows it at the top of the user guide ("Kirstunvartija, versio 1.3.0"). A test checks that `APP_VERSION` equals `package.json`.

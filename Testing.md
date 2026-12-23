@@ -73,6 +73,7 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 | `src/services/preview.test.ts` | The browser preview's data over a reload |
 | `src/services/db/db.test.ts`, `tauri.test.ts` | The schema, the upgrade of a version 1 database, reading and writing every table, a closed case leaving nothing behind, batches that run twice, rows that cannot be read; the calls to the bridge and its errors |
 | `src/ui/confirm.test.ts` | One question at a time, the tick box; no source file uses the browser's own dialogs ([Architecture](Architecture#questions-to-the-user)) |
+| `src/ui/app-icon.test.ts` | The app icon on every accent colour, without the desktop margin; `src-tauri/icons/` has exactly the files the bundle uses |
 | `src/ui/start-view.test.ts` | The start-up errors' texts and choices, opening the guide |
 | `src/ui/taxman/follow.test.ts` | When Maksuvalvonta shows a change of the store: at once, after an open form, when the page is opened again, or instead of a question |
 | `src/ui/debts/rows.test.ts` | The texts of the Perintä page and of the start menu's count, the note beside "Vie tiedot", the closing question, the selection after a case is closed |
