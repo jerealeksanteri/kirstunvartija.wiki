@@ -17,7 +17,7 @@ const removed = statement.rows.filter((r) => r.kind === 'mobilepay');
 const removedCents = removed.reduce((sum, r) => sum + r.amountCents, 0);
 const voucherNetCents = [...reconciliation.current, ...reconciliation.previousYear]
   .flatMap((t) => t.voucher)
-  .filter((l) => BANK_LABELS.has(l.label))            // 'Pankki', 'Netto (siirtosaamisia vastaan)'
+  .filter((l) => l.bank)                               // 'Pankki', 'Netto (siirtosaamisia vastaan)'
   .reduce((sum, l) => sum + l.debit - l.credit, 0);
 
 const reasons = [...new Set(reconciliation.matches.flatMap((m) => (m.reason === null ? [] : [m.reason])))];
@@ -75,7 +75,7 @@ These are shown as warnings or information, and downloads stay available:
 Conditions 1–4 look at one settlement at a time. Each of them is a known way for a row to lack its voucher line. Condition 5 does not care why: it compares the two numbers the promise is about, after everything else has run. That makes it the safety net for:
 
 - **Mistakes nobody listed.** Example (tested): the same payout appears twice on the statement. Both rows match the one settlement and both are `ok`, but the settlement is counted once in the totals. Removed = twice the payout, vouchers = once. No per-row status sees anything wrong; condition 5 does.
-- **Future code changes.** A refactor that drops a row type from the totals, puts a row in neither year bucket, or changes how voucher lines are labelled would make the vouchers disagree with the statement. The gate would close with the general message instead of letting a wrong file out. If you rename the bank lines, update `BANK_LABELS` in `index.ts`, or the gate will close on every run (which is the safe failure).
+- **Future code changes.** A refactor that drops a row type from the totals, puts a row in neither year bucket, or stops marking a bank line would make the vouchers disagree with the statement. The gate would close with the general message instead of letting a wrong file out. The gate recognises the bank lines by the `bank` mark that `buildVoucher` sets, not by their labels, so renaming a label does not affect it.
 - **Settings that change what is recognised.** Whatever the payer names, pattern or column names, the removed set and the voucher set are compared as money.
 
 Because the two sides are computed independently (removed rows straight from the statement, bank lines from the report rows via the totals), agreement to the cent is strong evidence that every removed row is booked exactly once.
@@ -95,4 +95,4 @@ In [`index.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main
 - `keeps the gate open when the incomplete period is not on the statement`
 - `has no attachments while the gate is closed`
 
-A new blocking condition needs: its reason on the match (or in `bookkeep()`), a test here, the message in the user guide and its fragment in `MESSAGES` ([Development](Development#user-facing-messages)).
+A new blocking condition needs: its reason on the match (or in `bookkeep()`), a test here, the message in both user guides and its pair of fragments in `MESSAGES` ([Development](Development#user-facing-messages)).

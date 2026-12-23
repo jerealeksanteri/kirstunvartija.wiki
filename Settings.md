@@ -6,7 +6,7 @@ Code: [`domain/settings.ts`](https://github.com/jerealeksanteri/kirstunvartija/b
 
 ## The bookkeeping section
 
-The section "Kirjanpito" is a collapsed panel on the settings page. It is not part of the first-launch setup: the defaults work for [OP](Glossary#op) and the Finnish MobilePay portal as they are today. It should only change when a file format changes ([When formats change](When-Formats-Change)). "Palauta oletukset" refills the section with the defaults (`Oletukset palautettu – tallenna, jos haluat pitää ne.`); the user still has to save.
+The section "Kirjanpito" is a collapsed panel on the settings page. It is not part of the first-launch setup: the defaults work for [OP](Glossary#op) and the Finnish MobilePay portal as they are today. It should only change when a file format changes ([When formats change](When-Formats-Change)) or when the files are in English ([below](#names-of-an-english-report)). "Palauta oletukset" refills the section with the defaults (`Oletukset palautettu – tallenna, jos haluat pitää ne.`); the user still has to save.
 
 Every name is compared with the files trimmed and case-insensitively. All OP columns are needed to recognise a statement ([tiliote](Glossary#tiliote)) even though only five are read, so that file recognition and its error messages are precise.
 
@@ -52,6 +52,35 @@ What each one does is on [Recognition rules](Recognition-Rules) and [File format
 
 The test `has the documented defaults` in [`settings.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/settings.test.ts) pins these values.
 
+### Names of an English report
+
+The app has no setting for the files' language and does not guess it. A treasurer who downloads the MobilePay report in English types the English names over the defaults; the same field then no longer reads a Finnish report. The app's own language does not change these names.
+
+| Field | English name |
+|---|---|
+| `types.sale` | `Capture` |
+| `types.refund` | `Refund` |
+| `types.fees` | `Fees retained` |
+| `types.payout` | `Payout scheduled` |
+| `types.topUp` | `Invoiced top-up` |
+| `types.creditNote` | `Credit note` |
+| `types.correction` | `Correction` |
+| `mpColumns.salesPoint` | `Sales unit` |
+| `mpColumns.shortNumber` | `MSN/MobilePay number`; in reports downloaded from 12.1.2027 on, `MSN/Vipps number` (inferred) |
+| `mpColumns.bookingDate` | `Booking date` |
+| `mpColumns.type` | `Type` |
+| `mpColumns.amount` | `Amount` |
+| `mpColumns.balance` | `Balance` |
+| `mpColumns.message` | `Message` |
+| `mpColumns.payoutReference` | `Order ID/Reference` |
+| `mpColumns.plannedPayoutDate` | `Scheduled payout date` |
+| `customerNameColumn` ([Maksuvalvonta](#the-maksuvalvonta-section)) | `Customer name` |
+| `paymentIdColumn` (Maksuvalvonta) | `PSP reference` |
+
+The names are from [Vipps MobilePay's documentation](https://developer.vippsmobilepay.com/docs/knowledge-base/settlements/) and have not been checked against a real report. [OP](Glossary#op)'s English names are not known, nor whether its file changes with the language; `statementExplanation` may then differ too. `ENGLISH_BOOKKEEPING` in [`fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/fixtures.ts) has the first sixteen for tests and the [example files](Testing#help-fixtures-and-the-guides-screenshots). The user guide has the same table in "Englanninkieliset tiedostot".
+
+The transfer file carries these names, so a successor who uses MobilePay in the other language must change them after the import.
+
 ### Validation
 
 `validateBookkeeping` runs when the settings are saved or exported. It trims every value and returns field errors keyed `bk:<field>`; the form shows each under its field, and a toast says `Tarkista punaisella merkityt kentät.`
@@ -83,7 +112,7 @@ The section "Maksuvalvonta" is a second collapsed panel, after "Kirjanpito", and
 
 | Field | Form label | Default |
 |---|---|---|
-| `salesPoint` | `Tapahtumamyynnin myyntipaikka` (a select over the sales points) | The first sales point whose label contains `tapahtum` (case-insensitively), else the first one |
+| `salesPoint` | `Tapahtumamyynnin myyntipaikka` (a select over the sales points) | The first sales point whose label contains `tapahtum`, else the first one with `event` (case-insensitively), else the first one |
 | `customerNameColumn` | `MobilePayn sarake: asiakkaan nimi` | `Asiakkaan nimi` |
 | `paymentIdColumn` | `MobilePayn sarake: maksun tunniste` | `PSP-viite` |
 | `reminderTemplate` | `Muistutuspohja` | `null` = `DEFAULT_REMINDER` (Finnish and English) |
@@ -119,7 +148,7 @@ Fully blank sales point rows are ignored. The sales points matter to Kirjanpito 
 
 ## Transfer file
 
-"Vie tiedot" (export) saves `kirstunvartija-tiedot-<slug of the association name>.json`. The file is how the settings and the catalogue move to the next treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)) or another computer. Maksuvalvonta's decisions, per-event mappings and used payments are not in it, and neither are Perintä's cases ([perintätapaus](Glossary#perintätapaus)) or the light/dark choice. It does have the names the user typed for vakioviitteet, events and links.
+"Vie tiedot" (export) saves `kirstunvartija-tiedot-<slug of the association name>.json`. The file is how the settings and the catalogue move to the next treasurer ([rahastonhoitaja](Glossary#rahastonhoitaja)) or another computer. Maksuvalvonta's decisions, per-event mappings and used payments are not in it, and neither are Perintä's cases ([perintätapaus](Glossary#perintätapaus)), the light/dark choice or the language. It does have the names the user typed for vakioviitteet, events and links.
 
 **Open cases stay behind on purpose:** they hold names, e-mails and notes, so the treasurer settles or waives them before handing over. When there are any, `exportNote` in [`ui/debts/rows.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/debts/rows.ts) says so beside "Vie tiedot": `N avointa perintätapausta ei siirry tiedoston mukana. Selvitä ne ennen kuin rahastonhoitaja vaihtuu.` An import does not change the cases already in the app. A copy of the whole database does contain them.
 
@@ -236,9 +265,10 @@ The settings are one JSON row in the [database](Architecture#data-and-storage). 
 | Key | Content | Today |
 |---|---|---|
 | `mph-mode` | The light/dark choice: `"auto"`, `"light"` or `"dark"` | In use: it is needed before the first drawing. Per device, so not exported |
+| `mph-lang` | The language of the app: `"fi"` or `"en"` | In use: it is needed before the database is open ([Startup](Architecture#startup)). Per device, so not exported |
 | `mph-database-v1` | A marker that this computer has had a finished database | In use, so that a lost file is not taken for a first launch |
 | `mph-settings-v1` | The settings before 2.0.0 | Read for the move, then left as a copy |
 | `mph-saved-links-v1` | The saved links before 2.0.0 | Read for the move, then left as a copy |
 | `mph-taxman-v1` | The decisions and mappings before 2.0.0 | Read for the move, then removed, because it holds personal data |
 
-The last three are the source of the move and nothing writes them any more. Do not rename a key: an update from 1.x would find no data. The `-v1` in the key names is a key version, unrelated to the transfer file version. Nothing from Kirjanpito is ever stored.
+The last three are the source of the move and nothing writes them any more. Any key but `mph-lang` tells that the app has been used on this computer, and then it starts in Finnish when no language is stored. Do not rename a key: an update from 1.x would find no data. The `-v1` in the key names is a key version, unrelated to the transfer file version. Nothing from Kirjanpito is ever stored.

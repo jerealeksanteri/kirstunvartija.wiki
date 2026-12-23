@@ -57,7 +57,7 @@ git push --follow-tags   # the tag starts the Release workflow
 [`release.yml`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/workflows/release.yml) runs on a `v*` tag:
 
 1. **Test** (Ubuntu): `npm ci`, typecheck, tests, the Rust tests of the database bridge, and a check that the tag equals `v` + the `package.json` version. A tag made by hand that does not match fails here; always tag with `npm version`.
-2. **Draft**: [`scripts/draft-release.sh`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/scripts/draft-release.sh) creates one draft release named "Kirstunvartija vX.Y.Z", or uses the draft that already has the tag, and passes its id to the next jobs. It is made before the builds, because builds that finish at the same moment would each create a draft of their own. It stops when the release is already published or when several drafts have the tag. The Finnish release notes, with the update instructions, the download table and the first-launch warnings, are in [`.github/release-notes.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/release-notes.md).
+2. **Draft**: [`scripts/draft-release.sh`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/scripts/draft-release.sh) creates one draft release named "Kirstunvartija vX.Y.Z", or uses the draft that already has the tag, and passes its id to the next jobs. It is made before the builds, because builds that finish at the same moment would each create a draft of their own. It stops when the release is already published or when several drafts have the tag. The release notes are in [`.github/release-notes.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/.github/release-notes.md): in Finnish the update instructions, the download table and the first-launch warnings, and last a short section `In English` with what is new, the same download table and the same warnings. Update both parts for every release.
 3. **Build**, three jobs in parallel (`fail-fast: false`), each with `tauri-apps/tauri-action`:
    - macOS: a universal app (Apple Silicon and Intel) on the `macos-15-intel` runner, because the arm64 pool is often short of capacity;
    - Linux on `ubuntu-22.04` (an older glibc, so the AppImage and `.deb` run on more distributions), also `.rpm`;
@@ -70,13 +70,13 @@ Running the workflow by hand (Actions → Release → Run workflow) builds a dra
 
 ### Unsigned builds
 
-The apps are not signed with paid certificates. macOS uses an ad-hoc signature (`"signingIdentity": "-"`), Windows and Linux are unsigned. So the first launch warns, and the release notes, the README and the user guide tell users what to do:
+The apps are not signed with paid certificates. macOS uses an ad-hoc signature (`"signingIdentity": "-"`), Windows and Linux are unsigned. So the first launch warns, and the release notes (in both languages), the README and both user guides tell users what to do:
 
 - **macOS:** open once, dismiss the warning, then System Settings → Privacy & Security → Open Anyway. If macOS says the app is damaged: `xattr -cr "/Applications/Kirstunvartija.app"`.
 - **Windows:** in SmartScreen, More info → Run anyway.
 - **Linux:** make the AppImage executable (`chmod +x`), or install the `.deb` / `.rpm`.
 
-If these texts change, change them in all three places.
+If these texts change, change them in all these places.
 
 ### Values that must not change
 
@@ -86,7 +86,7 @@ Installed copies depend on three values in `tauri.conf.json`. Tests in `src/docs
 - **`bundle.windows.wix.upgradeCode`** tells the `.msi` which installed app it replaces. The value is the one MobilePay Helper 1.2.0 was published with; without it Tauri would derive a new one from `productName`.
 - **`bundle.linux`** lists `mobile-pay-helper`, the package name of MobilePay Helper 1.2.0. Both packages install the same `/usr/bin/mobilepay-helper`, so the new one has to replace the old.
 
-The `-setup.exe`, the `.dmg` and the AppImage do not replace MobilePay Helper 1.2.0, so both apps stay on the computer until the user removes the old one. The Windows uninstaller offers to delete the app's data, and the two apps share the folder. That is why the user guide and the release notes warn about it.
+The `-setup.exe`, the `.dmg` and the AppImage do not replace MobilePay Helper 1.2.0, so both apps stay on the computer until the user removes the old one. The Windows uninstaller offers to delete the app's data, and the two apps share the folder. That is why the user guides and the release notes warn about it.
 
 ## Publishing the wiki
 

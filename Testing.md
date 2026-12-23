@@ -34,6 +34,7 @@ The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksan
 | `clean.test.ts` | Removing only the given records; a missing final newline; nothing removed; BOM and blank lines; the file name |
 | `attachment.test.ts` | Header and rows byte for byte; newest-first order kept; a combined report filtered; overlapping reports; files without a final newline; LF and CRLF seams; the unterminated row's own line ending; mixed headers refused; the file name; name and phone copied |
 | `index.test.ts` | File kind detection; a whole month end to end; duplicates; a second statement; unknown files; missing-column lists; the outgoing Vipps payment kept; every gate condition ([Download gate](Download-Gate#tests)); a statement without MobilePay rows; notices; a multi-month statement; attachments per sales point, their sums, the cross-year case, index alignment, none while the gate is closed, the format error |
+| `languages.test.ts` | The same month in Finnish and in English: equal sums, gate, voucher amounts and downloaded files; voucher labels in the chosen language; a MobilePay report in English read with the English names in the settings, refused with the default ones, and without its settlements when the row type of the settlement is left in Finnish |
 | `fixtures.test.ts` | The fixture builders themselves: a consistent ledger, the reference, carrying a non-positive saldo, Windows-1252 with CRLF, omitted columns and newest-first |
 
 ### Maksuvalvonta (`src/domain/taxman/`)
@@ -55,6 +56,7 @@ The Vitest configuration is in [`vite.config.ts`](https://github.com/jerealeksan
 | `store.test.ts` | Adding, replacing and removing decisions; clearing one event; two events of one reference kept apart; storing only price values with an amount, the confirmation and the suggested values; tolerant parsing, including legacy mappings and their automatic blank 0 €; the JSON round trip |
 | `settings.test.ts` | The defaults and the bilingual templates, tolerant parsing, the effective sales point and its notice (a never-chosen one is not a replacement), validation |
 | `index.test.ts` | `runTaxman` end to end: a whole event, without OP, without MobilePay, without any file, unknown files, events that are not ready, unselected events, stored decisions |
+| `languages.test.ts` | Maksuvalvonta and Perintä in both languages of the app: the same statuses, sums, matches, suggestions and number of messages; a report in English; the same messages to the payers; a closed case that differs only in its note, and stored notes left as they are; English counts of one and many; the header of the copied list |
 
 All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/fixtures.ts) (see [Fixtures](#fixtures)) and invented names only.
 
@@ -62,24 +64,33 @@ All of these use the builders in [`taxman/fixtures.ts`](https://github.com/jerea
 
 | File | Covers |
 |---|---|
+| `src/texts/texts.test.ts` | Both languages have the same texts with the same values, none is empty, no English text has Finnish in it or is the Finnish one (except the listed ones), changing the language |
+| `src/texts/sources.test.ts` | The sources: no Finnish string outside the text files (except the listed names and templates), no text read at module level, the texts imported only through `src/texts/index.ts` |
+| `src/texts/early.test.ts` | No module reads a text while it loads |
 | `src/domain/amount.test.ts`, `reference.test.ts`, `iban.test.ts`, `payment.test.ts`, `template.test.ts`, `instructions.test.ts`, `format.test.ts` | Maksulinkit: amounts, the 7-3-1 reference check digit, IBAN and BIC, the payment URL, the instruction template engine, the default instructions, formatting |
+| `src/domain/languages.test.ts` | Maksulinkit and the move from the old version in both languages of the app: the payment link, the saved link, the default instructions and the moved data are the same |
 | `src/domain/debts.test.ts` | Perintä's cases ([perintätapaus](Glossary#perintätapaus)): adding without duplicates, contacts and their dates, changing the amount and the note, closing with and without the mark in Maksuvalvonta, the preselected message, the two groups and their order |
 | `src/domain/catalogue.test.ts` | Adding, changing, archiving and deleting vakioviitteet and events, every error text, attaching direct links, what goes with a deleted event (its collection cases too), order and names |
 | `src/domain/links.test.ts` | What a link can be for, the form's fields from the target, saving the same link again, deleting and undoing, the saved list's rows |
-| `src/domain/transfer.test.ts` | The transfer file's vakioviitteet, events and links: the round trip, nothing from Maksuvalvonta or Perintä in the file, an import that keeps the cases, every invalid row, merging without changing what is there |
+| `src/domain/transfer.test.ts` | The transfer file's vakioviitteet, events and links: the round trip, nothing from Maksuvalvonta or Perintä in the file, an import that keeps the cases, every invalid row, merging without changing what is there, the same file in both languages of the app |
 | `src/domain/legacy/saved-link.test.ts`, `group.test.ts`, `migrate.test.ts` | The move from the old version: reading old links, one event per reference, direct links, decisions and mappings under the event, what cannot be moved, the notice |
 | `src/services/startup.test.ts` | Every way to start: first launch, the move, each point where it can be interrupted, a missing, locked, newer or damaged database, the choices, the report |
 | `src/services/store.test.ts`, `queue.test.ts` | One update is one batch, the order of writes, failure and retry, memory and database equal afterwards |
 | `src/services/preview.test.ts` | The browser preview's data over a reload |
 | `src/services/db/db.test.ts`, `tauri.test.ts` | The schema, the upgrade of a version 1 database, reading and writing every table, a closed case leaving nothing behind, batches that run twice, rows that cannot be read; the calls to the bridge and its errors |
 | `src/ui/confirm.test.ts` | One question at a time, the tick box; no source file uses the browser's own dialogs ([Architecture](Architecture#questions-to-the-user)) |
+| `src/services/language.test.ts` | The language to start in: the stored choice, an earlier use, the system's language, an unknown value, the second start, no `localStorage` |
+| `src/ui/language-switch.test.ts` | Changing the language: what would be lost, the questions, a refusal, waiting for the saving, a failed write, a choice that cannot be stored, what the switch shows |
+| `src/ui/unsaved.test.ts` | When a form has unsaved changes: a changed value, a changed tick, a removed row, a value typed back, a half-typed date, changes that the app makes itself |
+| `src/ui/reading.test.ts` | Which files are still being read: several batches, a failed one, a dropped one |
+| `src/ui/bookkeeping/intake.test.ts` | Kirjanpito's files: the order, replacing a file or the statement, a question that is still open, clearing, files that are still being read |
 | `src/ui/app-icon.test.ts` | The app icon on every accent colour, without the desktop margin; `src-tauri/icons/` has exactly the files the bundle uses |
-| `src/ui/start-view.test.ts` | The start-up errors' texts and choices, opening the guide |
+| `src/ui/start-view.test.ts` | The start-up errors' texts and choices in both languages, opening the guide of the chosen language |
 | `src/ui/taxman/follow.test.ts` | When Maksuvalvonta shows a change of the store: at once, after an open form, when the page is opened again, or instead of a question |
-| `src/ui/debts/rows.test.ts` | The texts of the Perintä page and of the start menu's count, the note beside "Vie tiedot", the closing question, the selection after a case is closed |
+| `src/ui/debts/rows.test.ts` | The texts of the Perintä page and of the start menu's count, the note beside "Vie tiedot", the closing question, the counts and the question in English, the selection after a case is closed |
 | `src/menu.test.ts` | The start menu's groups, their headings and cards |
 | `src/ui/references/rows.test.ts` | The order and texts of the Vakioviitteet page, the deletion question, where the focus goes |
-| `src/domain/settings.test.ts` | Settings validation; the transfer file's settings, version 4, versions 1–3 getting the defaults they lack, refusing newer versions, files of the predecessor app, rejecting non-settings, no decisions in the file |
+| `src/domain/settings.test.ts` | Settings validation; the transfer file's settings, version 4, versions 1–3 getting the defaults they lack, refusing newer versions, files of the predecessor app, rejecting non-settings, no decisions in the file, the same file in both languages of the app |
 | `src/routing.test.ts` | Hash → route, including `#/ohje/<id>` and `#/perinta/<id>` |
 | `src/ui/help/render.test.ts` | GitHub-compatible heading slugs; link, image and blockquote rendering; the table of contents; `APP_VERSION` equals `package.json` |
 | `src/docs.test.ts` | The documentation, see below |
@@ -113,21 +124,25 @@ Use an isolated build instead:
 
 ## The documentation test
 
-[`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) keeps the user guide and this wiki in step with the app.
+[`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) keeps the user guides in both languages (`docs/kayttoohje.md` and `docs/user-guide.md`) and this wiki in step with the app. The tests of a guide run over both of them.
 
-- **`covers every user-facing message`:** every fragment in `MESSAGES` must appear in `docs/kayttoohje.md`. The list holds a stable fragment of every message the app shows (blocks, warnings, notices, field errors, error toasts). It does not discover new messages by itself; adding the fragment is part of adding a message ([Development](Development#user-facing-messages)).
-- **The guide's structure:** it opens with "Miksi tämä sovellus on olemassa?" and the "Käytä omalla harkinnalla" notice (a blockquote that links to the Issues page and the licence).
-- **The guide's links and images:** every `(#id)` link matches a heading slug, every image is an existing `../public/ohje/*.png`, and every "Ohje" link in `index.html` points to an existing section (`maksulinkit`, `vakioviitteet`, `kirjanpito`, `maksuvalvonta`, `perintä`; a heading slug keeps its ä).
-- **The database in the guide:** "Tietosuoja" names the folder on every system and says that the database and its copy contain names.
-- **The names:** the guide, `index.html`, the app's sources (except comments in `src/domain/bookkeeping/`) and the wiki use the Finnish names. The guide may use the old app name only in its update section, and the wiki only as "MobilePay Helper 1.2.0".
-- **Updating from MobilePay Helper 1.2.0:** the values installed copies depend on ([Build and release](Build-and-Release#values-that-must-not-change)) the warning about deleting the data, which the guide and the release notes must give before they tell the user to remove the old app, and the separate tag name of a manual test build.
+- **`covers every user-facing message`:** both fragments of every pair in `MESSAGES` must appear, each in the guide of its own language, in the chapter "Viestit ja niiden korjaaminen" / "Messages and how to fix them". A mention elsewhere in the guide does not count. The exceptions are in `IN_THE_TOOL_CHAPTERS`. The list holds a stable fragment, in Finnish and in English, of every message the app shows (blocks, warnings, notices, field errors, error toasts). It does not discover new messages by itself; adding the fragment is part of adding a message ([Development](Development#user-facing-messages)).
+- **`every message fragment is a text of the app`:** both fragments of a pair must be in the same text of `src/texts/fi/` and `src/texts/en/`, so a message that is reworded or removed is noticed. The values of a text are markers there, so a fragment may not contain one: shorten it, or make two pairs. Never change a text to fit the test.
+- **The two guides match:** they have the same heading levels and the same pictures in the same order, no section is empty, and each guide links to the other one at the top. The first paragraph of each tool chapter in the English guide has the tool's Finnish name. The tests do not compare the meaning, so change both guides together.
+- **The names of an English report:** the table in "Englanninkieliset tiedostot" and "Files in English" has every column and row type name of `DEFAULT_BOOKKEEPING` with its name in `ENGLISH_BOOKKEEPING`, and Maksuvalvonta's two columns.
+- **The guide's structure:** it opens with "Miksi tämä sovellus on olemassa?" / "Why does this app exist?" and the "Käytä omalla harkinnalla" / "Use your own judgement" notice (a blockquote that links to the Issues page and the licence).
+- **The guide's links and images:** every `(#id)` link matches a heading slug, every image is an existing `../public/ohje/*.png` (in the English guide `../public/ohje/en/*.png`), every web link is one that the desktop app may open, and every "Ohje" / "Guide" link of the app points to an existing section of the guide in its language (the slugs of the tools' names, such as `perintä` and `collection`; a heading slug keeps its ä). `guideUrl()`, which the start-up error page opens, points to the section on a damaged or missing database in the guide of the language.
+- **The database in the guide:** "Tietosuoja" / "Privacy" names the folder on every system and says that the database and its copy contain names.
+- **The names:** the guides, `index.html`, the app's sources (except comments in `src/domain/bookkeeping/`) and the wiki use the present names. A guide may use the old app name only in its update section, and the wiki only as "MobilePay Helper 1.2.0".
+- **Updating from MobilePay Helper 1.2.0:** the values installed copies depend on ([Build and release](Build-and-Release#values-that-must-not-change)) the warning about deleting the data, which both guides and the release notes must give before they tell the user to remove the old app, and the separate tag name of a manual test build.
+- **The release notes:** they end with the section `In English`, which has every file type of the Finnish download table, the first launch and links to the English guide and its section "Files in English".
 - **The wiki:**
   - exactly the planned pages exist, and `Home.md` starts with the overwrite warning;
   - every `Page.md` / `Page.md#anchor` / `#anchor` link resolves to a page and a heading slug, and every `images/…` file exists;
   - every link to `https://github.com/jerealeksanteri/kirstunvartija/blob/main/<path>` (or `tree/main`) names a file or folder that exists, so source links do not rot silently;
   - the sidebar lists every page;
   - on every page except the Glossary and the sidebar, the first mention of each [Glossary](Glossary) term (outside headings and code) is a link to that term.
-- **No real-looking data** in the guide or the wiki: every isolated run of 5–6 digits must be 12345, 23456 or 34567, and the only IBAN is the test IBAN `FI21 1234 5600 0007 85`. Write amounts with a decimal comma and dates with dots so they never look like a sales point number.
+- **No real-looking data** in the guides or the wiki: every isolated run of 5–6 digits must be 12345, 23456 or 34567, and the only IBAN is the test IBAN `FI21 1234 5600 0007 85`. Write amounts with a decimal comma and dates with dots so they never look like a sales point number.
 
 ## The wiki link rewrite
 
@@ -138,7 +153,7 @@ Use an isolated build instead:
 [`src/domain/bookkeeping/fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/bookkeeping/fixtures.ts) builds files as bytes, with invented data only:
 
 - `opCsv(rows, { eol, encoding, trailingEol })`: an OP statement with the ten columns, `;`-separated, optionally CRLF, Windows-1252 or without a final newline.
-- `mpCsv(rows, { bom, newestFirst, quoteAll, omit })`: a MobilePay report with the 21 columns, `,`-separated, RFC 4180 quoting where needed; options for a BOM, reversed order, quoting every field and leaving columns out (for example `Viesti`).
+- `mpCsv(rows, { bom, newestFirst, quoteAll, omit, english })`: a MobilePay report with the 21 columns, `,`-separated, RFC 4180 quoting where needed; options for a BOM, reversed order, quoting every field and leaving columns out (for example `Viesti`), and writing the header and row types in English. `ENGLISH_BOOKKEEPING` has the settings that read such a report.
 - `ledger(salesPoint, days, { name, payoutEvery })`: a consistent ledger: each day's sales, refunds and extra rows, one fee row per day (30 cents per sale), and a payout after every `payoutEvery` days when the balance is positive (otherwise after the next day that ends positive). Every row has a correct `Saldo`. The customer is always "Testi Asiakas".
 - `mobilePayRef(salesPoint, isoDate)`: the default reference in its report form and its grouped bank form (with a fixed check digit, since nothing validates it).
 
@@ -147,7 +162,8 @@ Use an isolated build instead:
 - `formsXlsx(header, rows, { inlineStrings, richText, numbers, emptyTrailingRows, sheetPath })`: a Forms-like XLSX built with fflate's `zipSync` (shared or inline strings, rich text with a phonetic run, numeric cells, a sheet at another path);
 - `formsCsv(header, rows, { encoding, delimiter })`: the same as CSV, UTF-8 or Windows-1252;
 - `taxOpCsv(rows)`: an OP statement like `opCsv`, but the caller sets the archive id;
-- `registrant`, `payment` and `taxEvent`: domain objects with sensible defaults (event 1834 "Pikkujoulut", 15,00 €).
+- `registrant`, `payment` and `taxEvent`: domain objects with sensible defaults (event 1834 "Pikkujoulut", 15,00 €);
+- `base(over)`: the input of a whole run, two events with their payment files and registrations.
 
 MobilePay reports for Maksuvalvonta are built with `mpCsv`, which already takes a customer name and a PSP reference.
 
@@ -155,21 +171,23 @@ Use only the sales points 12345, 23456 and 34567 in tests and fixtures.
 
 ## Help fixtures and the guide's screenshots
 
-The screenshots in [`public/ohje/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/public/ohje) are made from invented files, so they can be retaken whenever the UI changes.
+The screenshots in [`public/ohje/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/public/ohje) (Finnish) and [`public/ohje/en/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/public/ohje/en) (English, with the same names) are made from invented files, so they can be retaken whenever the UI changes.
 
-`npm run help:fixtures -- [out-dir]` runs [`scripts/help-fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/scripts/help-fixtures.ts) with `tsx` and writes these files to `out-dir` (default `./help-fixtures/`, which is git-ignored; never commit it):
+`npm run help:fixtures -- [--lang en] [out-dir]` runs [`scripts/help-fixtures.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/scripts/help-fixtures.ts) with `tsx` and writes these files to `out-dir` (default `./help-fixtures/`, or `./help-fixtures/en/` with `--lang en`; both are git-ignored, never commit them):
 
 - `tiliote.csv`: a December 2026 statement with the payouts of three sales points (12345 Tapahtumat and 23456 Kioski weekly, 34567 Jäsenmaksut every two weeks) and a few ordinary rows;
 - `mobilepay-raportti.csv`: one combined report starting eight days before December, so December's first settlements are complete;
 - `mobilepay-raportti-kesken.csv`: the same, but sales point 12345 starts on 4 December, so its first December settlement is incomplete and the download is blocked;
 - for Maksuvalvonta, two invented events, 1834 "Pikkujoulut" (15,00 € / 20,00 €) and 1847 "Sitsit" (12,00 €): `taxman-mobilepay.csv` (the event payments of 12345 Tapahtumat), `taxman-tiliote.csv` (two transfers), `ilmoittautumiset-pikkujoulut.xlsx` and `ilmoittautumiset-sitsit.xlsx` (Forms-like exports), and `kirstunvartija-tiedot-esimerkkiyhdistys-ry.json` (a transfer file with the settings, the vakioviitteet, the events and the links, see below). It also has an event that is not due yet, two checked ones, one of them the previous year's Pikkujoulut on the same vakioviite, and a link without a vakioviite.
 
+With `--lang en` the files have the same names, amounts, dates and people. The sales points are Events, Kiosk and Membership fees, the events Christmas party, Sitsit dinner, Spring trip and Autumn cruise, and the Forms headers and answers are in English. The MobilePay reports have the English names of `ENGLISH_BOOKKEEPING`, and the transfer file has them in the settings, with `Customer name` and `PSP reference` for Maksuvalvonta. The bank statements are the same Finnish ones. The English names of the report's other columns are invented: they are not in MobilePay's documentation.
+
 The script is not covered by `npm run typecheck` (`tsconfig.json` includes only `src`); `tsx` strips its types without checking them.
 
-To retake the screenshots:
+To retake the screenshots, once in each language when both change:
 
-1. Run `npm run help:fixtures` and `npm run dev`.
-2. Open the app in a new tab (the preview starts empty). On the first-launch page select **Tuo tiedot**, choose `kirstunvartija-tiedot-esimerkkiyhdistys-ry.json` and save. Choose the light theme. The script dates the events relative to the day it runs, so run it on the same day.
+1. Run `npm run help:fixtures` (for the English ones `npm run help:fixtures -- --lang en`) and `npm run dev`.
+2. Open the app in a new tab (the preview starts empty). Choose the language with the switch in the top bar first, because changing it forgets the dropped files. The steps below use the Finnish names; in English the pages, buttons and events are the same ones. On the first-launch page select **Tuo tiedot**, choose `kirstunvartija-tiedot-esimerkkiyhdistys-ry.json` and save. Choose the light theme. The script dates the events relative to the day it runs, so run it on the same day.
 3. Hide the preview notice, which the desktop app does not have, in the page only: `document.getElementById('preview-notice').style.display = 'none'`.
 4. Use a 1280 px wide viewport and take the screenshots the guide uses:
    - `aloitusvalikko.png` (start menu, taken last so that Perintä shows its count), `asetukset.png` (settings) and `vakioviitteet.png` (the vakioviitteet and their events);
@@ -178,7 +196,9 @@ To retake the screenshots:
    - for Maksuvalvonta, select Pikkujoulut and Sitsit, drop `taxman-mobilepay.csv` and `taxman-tiliote.csv`, and drop each event's XLSX on its own target. Give the Pikkujoulut column "Maksaja, jos eri" the role "Maksajan nimi". Take `taxman-valinta.png` (the event list and the download range) and `taxman-mappays.png` (the Pikkujoulut mapping with the suggested prices, their "ehdotus" badges, "Vahvista summat" and the preview, before confirming). Then select **Vahvista summat** for Pikkujoulut (a two-price event is not checked before that) and move Pekka Virtanen of Pikkujoulut and Aino Esimerkki of Sitsit to Perintä (**Siirrä perintään**; answer OK to the question about open suggestions);
    - `perinta.png`: in Perintä, record a reminder and a collection contact for Pekka Virtanen and give him a note, and leave Aino Esimerkki without contacts;
    - `taxman-tulokset.png` (the Pikkujoulut result card): go back with **Takaisin Maksuvalvontaan**, so that one row shows its case and the others the transfer button.
+
+   In English some texts take more lines: take `aloitusvalikko.png`, `kirjanpito-yhteenveto.png` and `kirjanpito-estetty.png` with a slightly higher viewport, so that they show the same things as the Finnish ones.
 5. Keep each PNG at most 1280 px wide and ideally under 200 KB. Crop by sizing the viewport to the area you want: `sips -c` crops around the centre and ignores `--cropOffset`. `sips -Z 1280 <file>` scales down.
 6. Look at every image before committing: the tests check the Markdown for real-looking numbers, not the pixels.
 
-**Playwright caveat.** If you drive the browser with the Playwright MCP server, it writes files only inside its allowed roots, which need not include your working copy or worktree; screenshots then land in a `.playwright-mcp/` folder elsewhere. Save them there and copy them into `public/ohje/`. Any installed Chrome works too: start it headless with `--remote-debugging-port` and a temporary `--user-data-dir`, and use `Page.captureScreenshot` with a `clip`. Alternatively, `browser_run_code_unsafe` with `page.screenshot({ path, clip })` writes to an absolute path (for example a scratch folder outside the repository) and can clip one card or panel of a long page. `.playwright-mcp/` is git-ignored; do not commit it, and delete stray copies afterwards.
+**Playwright caveat.** If you drive the browser with the Playwright MCP server, it writes files only inside its allowed roots, which need not include your working copy or worktree; screenshots then land in a `.playwright-mcp/` folder elsewhere. Save them there and copy them into `public/ohje/` or `public/ohje/en/`. Any installed Chrome works too: start it headless with `--remote-debugging-port` and a temporary `--user-data-dir`, and use `Page.captureScreenshot` with a `clip`. Alternatively, `browser_run_code_unsafe` with `page.screenshot({ path, clip })` writes to an absolute path (for example a scratch folder outside the repository) and can clip one card or panel of a long page. `.playwright-mcp/` is git-ignored; do not commit it, and delete stray copies afterwards.

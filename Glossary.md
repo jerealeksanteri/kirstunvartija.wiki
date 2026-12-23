@@ -4,6 +4,18 @@ The app works with Finnish bank and MobilePay files, and its users are Finnish t
 
 Row type names (`Toteutunut`, `Maksu suunniteltu`, …) are the values of the `Tyyppi` column in the Finnish MobilePay portal's report. Column names are listed on [File formats](File-Formats), not here.
 
+## Names of the tools
+
+The app is in Finnish and in English. The wiki uses the Finnish names of the tools. The English interface and the English guide use these:
+
+| Finnish | English |
+|---|---|
+| Maksulinkit | Payment links |
+| Vakioviitteet | Standard references |
+| Kirjanpito | Bookkeeping |
+| Maksuvalvonta | Payment tracking |
+| Perintä | Collection |
+
 ## Names in the code
 
 Until MobilePay Helper 1.2.0 the app and its tools had English names. The code keeps some of them: `taxman` is Maksuvalvonta, `bookkeeping` is Kirjanpito and `links` is Maksulinkit. Perintä came later, and its code word is `debt`. The app identifier and the storage keys keep `mobilepay-helper` or its short form `mph`, because changing them would lose stored data; the package names and the transfer file's `app` field keep it too. The repository was called `mobilepay-helper` until 1.3.0. GitHub redirects the old address, which 1.3.0 and earlier versions link to, as long as no new repository takes that name.
@@ -12,7 +24,7 @@ Until MobilePay Helper 1.2.0 the app and its tools had English names. The code k
 
 ### Henkilökohtaiset tiedot
 
-"Personal details". An option in the MobilePay portal's report download dialog. Only a report downloaded with this option has the `Viesti` column (the payer's message), which carries the vakioviite. Without it the app cannot split sales by reference, so it rejects the file and tells the user to download it again with this option. The same option adds the customer's name and a masked phone number to the file.
+"Personal information". An option in the MobilePay portal's report download dialog. Only a report downloaded with this option has the `Viesti` column (the payer's message), which carries the vakioviite. Without it the app cannot split sales by reference, so it rejects the file and tells the user to download it again with this option. The same option adds the customer's name and a masked phone number to the file.
 
 ### hyvitys
 

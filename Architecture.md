@@ -10,16 +10,21 @@ package.json                Version (single source), scripts, exact-pinned marke
 vite.config.ts              Relative base './', dev port 5173, Vitest config (node environment)
 LICENSE                     MIT
 docs/
-  kayttoohje.md             Finnish user guide; bundled into the app and shown at #/ohje
+  kayttoohje.md             User guide in Finnish
+  user-guide.md             User guide in English; both are bundled into the app, which shows the one in the chosen language at #/ohje
   wiki/                     This wiki (published to the GitHub wiki)
   superpowers/specs/        Design specs (Finnish); plans/ holds the implementation plans
-public/ohje/                Screenshots used by the guide (invented data only)
+public/ohje/                Screenshots of the Finnish guide, and of the English one in en/ (invented data only)
 scripts/help-fixtures.ts    Writes invented files for the guide's screenshots
 src/
-  main.ts                   Entry point: opens the data, shows the app or the start-up error
+  main.ts                   Entry point: chooses the language, opens the data, shows the app or the start-up error
   app.ts                    runApp: views, routing, wiring of Maksulinkit
   routing.ts                Hash → route
   config.ts                 APP_NAME, MobilePay link base, storage keys, APP_VERSION
+  texts/                    The user-visible texts in two languages (see Texts below)
+    index.ts                Language, the live bindings `texts` and `language`, setLanguage
+    fi/, en/                One file per area (common), joined by index.ts
+    render.ts               For tests only: every text of a language as plain strings
   docs.test.ts, menu.test.ts  Keep the guide and the wiki honest, and the start menu grouped (see Testing)
   domain/                   Pure logic, no DOM; everything is unit-tested
     amount.ts, reference.ts, iban.ts, payment.ts, template.ts, instructions.ts, format.ts, accents.ts
@@ -65,6 +70,7 @@ src/
     db/                     schema.ts (migrations), read.ts, write.ts, tauri.ts (the bridge), node.ts (tests only)
     legacy.ts               The old localStorage keys and the marker of a finished database
     storage.ts              localStorage: the light/dark mode
+    language.ts             localStorage: which language to start in, and storing the choice
     platform.ts             Browser vs desktop: saving files, opening links
     reason.ts, clipboard.ts, qr.ts, files.ts
   ui/                       One module per part of the page
@@ -73,6 +79,10 @@ src/
     debts/                  Perintä: view.ts, rows.ts (texts)
     references/             Vakioviitteet: view.ts, rows.ts (texts and order), dialog.ts
     help/                   render.ts (Markdown → HTML, heading slugs), view.ts
+    page-texts.ts           Fills index.html with the texts it names
+    language-switch.ts      The language switch: the question, waiting for the saving, loading the page again
+    unsaved.ts              Whether a form differs from its state when it was opened or saved
+    reading.ts              Which batches of files are still being read; used by Kirjanpito and Maksuvalvonta
     start-view.ts           The start-up error and its choices
     save-notice.ts          "Muutoksia ei voitu tallentaa", until the changes are written
     confirm.ts              askConfirm, the only way to ask a question, with an optional tick box
@@ -85,13 +95,19 @@ src-tauri/                  Desktop shell: tauri.conf.json, capabilities/default
 .github/workflows/          ci.yml (every push and PR) and release.yml (desktop builds on version tags)
 ```
 
+## Texts
+
+`src/texts/index.ts` exports `texts`, the texts of the chosen language, and `language`. Both are live bindings: `setLanguage` reassigns them, and every module that imported them sees the new value. A value copied from them at module level would keep the old language, so a text is read inside a function, when it is used. The language is Finnish until `main.ts` calls `setLanguage`, before anything else ([Startup](#startup)). The English areas are typed as `Texts[…]`, so the type check fails on a missing or extra text; see [User-facing messages](Development#user-facing-messages) for the rules.
+
+`index.html` has no texts of its own: an element names one in `data-t` (its text) or `data-t-aria-label`, `data-t-title`, `data-t-placeholder` or `data-t-href`, as a path under `texts.page`. `fillPage()` in [`src/ui/page-texts.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/page-texts.ts) puts them in and sets `<html lang>`, as soon as `main.ts` has set the language; `page-texts.test.ts` fails on a text written in the page.
+
 ## Domain and UI are separate
 
 Everything that decides something lives in [`src/domain/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src/domain). These modules are pure functions: no DOM, no storage, no clock, no randomness except new ids in `settings.ts` (elsewhere a new id is a parameter). They take bytes or plain values and return plain objects, so every rule can be tested with Vitest in a node environment.
 
 [`src/ui/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src/ui) only renders those objects and wires events. The UI never computes a sum or a status itself. One deliberate exception: the UI decides which strings are hidden in print (`.bk-private`), because that is presentation.
 
-User-facing text is Finnish and lives where it is produced: domain messages in the domain modules, UI labels in the UI modules. Every user-facing message is also explained in the user guide, and [`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) checks that (see [Development](Development)).
+User-facing text is in Finnish and English in `src/texts/` ([Texts](#texts)); the domain modules still decide which message applies, and return it ready. Every user-facing message is also explained in the user guide of both languages, and [`src/docs.test.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/docs.test.ts) checks that (see [Development](Development)).
 
 ## Data flow in Kirjanpito
 
@@ -191,6 +207,14 @@ A version 2 database does not open in 2.0.0, which shows the `newer` failure bel
 
 ### Startup
 
+[`main.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/main.ts) does three things in this order, because each needs the one before it:
+
+1. **The language** is set: `startLanguage` in [`services/language.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/language.ts) takes the choice stored in `mph-lang`. Without one it infers the language and stores it at once: Finnish when any other `mph-…` key shows that the app has been used on this computer, otherwise Finnish for a Finnish system and English for any other. Storing it must come before the database is opened: the first start leaves the marker `mph-database-v1`, which the second start would take for an earlier use, and the language would change. Without a working `localStorage` the system's language is used.
+2. **The page** gets its texts (`fillPage`), and the start-up error page and the switches in the top bar are made. So the language can be changed also when the data cannot be opened.
+3. **The data** is opened, as below, and the app is started.
+
+Changing the language loads the page again (`changeLanguage` in [`ui/language-switch.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/language-switch.ts)), so nothing on the page has to be redrawn in place. It first asks when files or something typed would be lost, then waits for the data to be opened and the queue to be written, stores the choice and reloads. After a failed write it refuses, because the change is only in memory. A new form that keeps typed data must be added to `unsaved` in `app.ts`, or changing the language loses the data without a question. Dialogs need nothing, because the top bar cannot be used while one is open.
+
 `start` in [`startup.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/startup.ts) opens the data before any view is drawn. The guiding rule: data that is missing or cannot be read is a failure, never a first launch.
 
 1. The `localStorage` key `mph-database-v1` is a marker that this computer has had a finished database. With the marker, the file is opened without creating it, and a missing, empty or unfinished one gives `missing`.
@@ -198,7 +222,7 @@ A version 2 database does not open in 2.0.0, which shows the `newer` failure bel
 3. In a database that is not finished, the old `localStorage` data is moved (`migrateLegacy`), or an empty start is written when there is none. The rows go in as one batch with `migration = pending`, are read back and compared, and only then is `migration = done` written. An error here gives `migration`; the old data is untouched and the next start begins again.
 4. After a finished move the marker is written first and the old decisions (`mph-taxman-v1`) are removed after it. In the other order, a stop in between and a lost file would look like a first launch. The old settings and links stay where they were, as a copy that is never updated.
 
-The report of the move is in `meta` and is given at every start until the user selects "Selvä". A failure is shown by [`start-view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/start-view.ts) with the path, the reason and its choices. "Yritä uudelleen" is always there. With `missing` there are also "Palauta vanhat asetukset ja linkit" (`restore`, when old settings or links exist) and "Aloita alusta" (`fresh`). Neither choice changes a finished database. "Avaa käyttöohje selaimessa" is there too, also after a crash: it opens `GUIDE_URL` ([`config.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/config.ts)) in the browser, because the app's own guide cannot be shown before the data is open. It is not a start choice, so it works while the others are disabled.
+The report of the move is in `meta` and is given at every start until the user selects "Selvä". A failure is shown by [`start-view.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/start-view.ts) with the path, the reason and its choices. "Yritä uudelleen" is always there. With `missing` there are also "Palauta vanhat asetukset ja linkit" (`restore`, when old settings or links exist) and "Aloita alusta" (`fresh`). Neither choice changes a finished database. "Avaa käyttöohje selaimessa" is there too, also after a crash: it opens `guideUrl()` ([`config.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/config.ts)), the guide of the chosen language, in the browser, because the app's own guide cannot be shown before the data is open. It is not a start choice, so it works while the others are disabled.
 
 ### The browser
 
@@ -230,7 +254,7 @@ In a browser there is no database. [`preview.ts`](https://github.com/jerealeksan
 
 Without stored settings (first launch: the database has no settings row), every route shows the settings view in setup mode, and the top bar hides the Settings and guide links. Saving the settings goes to `#/`. When the data could not be opened, no route is shown at all, only `start-view`. Stored settings that cannot be read or no longer validate are such a failure too ([Settings](Settings#reading-stored-or-imported-values)).
 
-The user guide is [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md), imported with Vite's `?raw` and rendered by [`ui/help/render.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/help/render.ts) with `marked` (pinned exactly). `headingSlug` follows GitHub's anchor rule, so `[x](#heading)` works on GitHub and becomes `#/ohje/heading` in the app; `../public/ohje/x.png` becomes `ohje/x.png`; a blockquote becomes a notice box; external links open in the system browser.
+The user guide has two files, [`docs/kayttoohje.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/kayttoohje.md) in Finnish and [`docs/user-guide.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/user-guide.md) in English. [`ui/help/guides.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/help/guides.ts) imports both with Vite's `?raw` and gives the one in the chosen language. The routes are the same in both languages, but a heading slug belongs to one of the guides: the "Ohje" links of the views read theirs from the texts (`guideHref`), and an unknown slug opens the guide from the beginning. The guide is rendered by [`ui/help/render.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/ui/help/render.ts) with `marked` (pinned exactly). `headingSlug` follows GitHub's anchor rule, so `[x](#heading)` works on GitHub and becomes `#/ohje/heading` in the app; `../public/ohje/x.png` becomes `ohje/x.png`, and the English `../public/ohje/en/x.png` becomes `ohje/en/x.png`; a blockquote becomes a notice box; external links open in the system browser.
 
 ## Tauri shell and platform differences
 

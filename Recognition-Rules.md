@@ -91,7 +91,7 @@ If the merchant changes the reference format in the MobilePay portal, the patter
 
 - **Sales point:** the [lyhytnumero](Glossary#lyhytnumero) without leading zeros.
 - **Row type:** `Tyyppi`, trimmed and lower-cased, is looked up among the seven configured names (also lower-cased). A match gives `sale`, `refund`, `fees`, `payout`, `topUp`, `creditNote` or `correction`; anything else is `unknown`, and the raw name is kept for messages and voucher lines. Two settings may not share a name (validation refuses it), because the later one would win.
-- **De-duplication key:** every raw field of the record **except** the columns named `Asiakkaan nimi` and `Asiakkaan puhelinnumero`, joined with a unit separator. These two names are fixed in the code, not settings. Two rows with the same key are the same row (see [joining files](Settlements-and-Reconciliation#joining-files)).
+- **De-duplication key:** every raw field of the record **except** the columns named `Asiakkaan nimi` and `Asiakkaan puhelinnumero`, or `Customer name` and `Customer phone number` in a report in English, joined with a unit separator. These names are fixed in the code, not settings. Two rows with the same key are the same row (see [joining files](Settlements-and-Reconciliation#joining-files)).
 - **Source:** the index of the report among the run's successfully parsed reports, and the record's byte range, for the [voucher attachment](Byte-Exact-Outputs#voucher-attachment).
 
 ## Sales point names
