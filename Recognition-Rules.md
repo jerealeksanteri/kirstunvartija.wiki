@@ -14,7 +14,7 @@ The guiding rule from the design: **when the app does not recognise something, i
 
    `Tuntematon tiedosto. Odotettiin OP:n tiliotetta tai MobilePayn raporttia. Puuttuvat sarakkeet: <names>.`
 
-   The file list adds a link to the settings ("Tarkista sarakkeiden nimet asetuksista.") whenever an error mentions "sarakkeet".
+   Kirjanpito's file list adds a link to the settings ("Tarkista sarakkeiden nimet asetuksista.") to this message only. `runBookkeeping` marks the file with `missingColumns` on its `FileStatus`, and the view looks at the mark, not at the words of the error, so the link does not depend on the language.
 
 Then, per kind, the file is parsed. Any error makes the whole file unusable (shown as "Ei käytössä" in the file list) and the rest of the run continues without it.
 
