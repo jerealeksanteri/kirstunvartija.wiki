@@ -261,7 +261,7 @@ The user guide has two files, [`docs/kayttoohje.md`](https://github.com/jerealek
 The desktop app is the web build inside a Tauri 2 window ([`src-tauri/`](https://github.com/jerealeksanteri/kirstunvartija/tree/main/src-tauri)).
 
 - [`tauri.conf.json`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/tauri.conf.json): the version is read from `../package.json`; the window has `dragDropEnabled: false`, because otherwise Tauri swallows file drops and the drop zone never sees them; a strict CSP allows only the app's own scripts and styles.
-- [`capabilities/default.json`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/capabilities/default.json): the save dialog, writing the chosen file, and opening URLs only under `https://mobilepay.fi/*` and `https://github.com/jerealeksanteri/kirstunvartija/*`. A new external link in the guide needs its URL added here, or it will not open on the desktop.
+- [`capabilities/default.json`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/capabilities/default.json): printing, the save dialog, writing the chosen file, and opening URLs only under `https://mobilepay.fi/*` and `https://github.com/jerealeksanteri/kirstunvartija/*`. A new external link in the guide needs its URL added here, or it will not open on the desktop.
 - [`src/lib.rs`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src-tauri/src/lib.rs): registers the dialog, fs and opener plugins, the three [database commands](#the-database-bridge), and the log plugin in debug builds only. The app's own commands need no capability.
 
 Besides [where the data is](#the-browser), all differences between browser and desktop are in [`services/platform.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/services/platform.ts):
@@ -271,6 +271,8 @@ Besides [where the data is](#the-browser), all differences between browser and d
 | `isDesktop` | `false` | `true` when `window.__TAURI_INTERNALS__` exists |
 | `saveFile(data, { fileName, filter })` | Blob + `<a download>`; always resolves `true` | Native save dialog, then `writeFile` / `writeTextFile`; resolves `false` when cancelled |
 | `openExternal(url)` | `window.open(url, '_blank', 'noopener')` | Opener plugin (system browser), limited by the capability allow-list |
+
+**Printing** is plain `window.print()`, called only by **Tulosta** in Kirjanpito. On Windows and Linux it is the webview's own. On macOS Tauri replaces it with its command `plugin:webview|print`, which needs `core:webview:allow-print` in the capabilities; without it the button does nothing and shows no error. That command also sets the paper margins to 0, so `print.css` gives them with `@page`.
 
 The Tauri modules are imported lazily inside these functions, so the web build never loads them. In the desktop webview `<a download>` and `target="_blank"` do nothing, which is why every download and external link must go through this module.
 
