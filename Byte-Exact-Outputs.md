@@ -55,7 +55,7 @@ The header records are compared **byte for byte**, without their line terminator
 
 `Raportit ovat eri muodossa. Lataa myyntipaikan raportti yhtenä tiedostona, niin liite voidaan muodostaa.`
 
-This happens for example when the user mixes a report downloaded with and one without extra columns, or in a different portal language. Merging differently shaped rows under one header would produce a file whose columns do not line up, so the app does not guess. Downloads of the cleaned statement and the voucher lines are not affected.
+This happens for example when the user mixes a report downloaded with and one without extra columns, in a different portal language, or before and after the [column rename of 12 January 2027](File-Formats#the-short-number-column-from-12-january-2027). Merging differently shaped rows under one header would produce a file whose columns do not line up, so the app does not guess. Downloads of the cleaned statement and the voucher lines are not affected.
 
 ### Contents and privacy
 

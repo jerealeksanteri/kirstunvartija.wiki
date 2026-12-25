@@ -106,9 +106,9 @@ Each file is read with Kirjanpito's `readCsv`, `detectKind`, `parseStatement` an
 | OP row without one | `op#<fnv1a of booking date, amount, reference, message and payer>` |
 | MobilePay sale with a PSP reference | `mp:sale:<PSP-viite>` |
 | MobilePay refund with a PSP reference | `mp:refund:<PSP-viite>` |
-| MobilePay row without one | `mp#<fnv1a of Kirjanpito's ReportRow.key>` (every field except the name and phone) |
+| MobilePay row without one | `mp#<fnv1a of Kirjanpito's ReportRow.key>` (every field except the name, the phone and the payment solution) |
 
-The row type is part of the MobilePay id because the Vipps MobilePay documentation says a refund has its own PSP reference but does not say it never equals a capture's. Rows with the same id are the same payment: overlapping reports and statements are counted once. Decisions refer to these ids, so they survive a run with a different date range. `fnv1a` is in [`hash.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/hash.ts).
+The row type is part of the MobilePay id because the Vipps MobilePay documentation says a refund has its own PSP reference but does not say it never equals a capture's. Rows with the same id are the same payment: overlapping reports and statements are counted once. Decisions refer to these ids, so they survive a run with a different date range. The one exception is a MobilePay row without a PSP reference: version 2.2.1 left the payment solution out of the key, so such a row got a new id, and decisions saved for it before that no longer apply. Every sale and refund in Vipps MobilePay's example reports has a PSP reference, so this should be rare. `fnv1a` is in [`hash.ts`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/src/domain/taxman/hash.ts).
 
 ## Registration files and the XLSX reader
 

@@ -35,7 +35,7 @@ The chain holds both ways only when every row's amount is minus the previous one
 Then, per sales point, the oriented slices are joined:
 
 1. **Sort** the slices by the booking date of their first row. The sort is stable, so slices starting on the same date keep the order in which their files were dropped.
-2. **Walk** the rows of all slices in that order. A row whose de-duplication key (all raw fields except the customer's name and phone, see [Recognition rules](Recognition-Rules#report-rows)) was already seen is skipped and counted as a duplicate. The set of seen keys is shared by all sales points, but each key contains the short number, so rows of different sales points never collide.
+2. **Walk** the rows of all slices in that order. A row whose de-duplication key (all raw fields except the customer's name and phone and the payment solution, see [Recognition rules](Recognition-Rules#report-rows)) was already seen is skipped and counted as a duplicate. The set of seen keys is shared by all sales points, but each key contains the short number, so rows of different sales points never collide.
 3. **Check the chain** between every kept row and the previous kept row. When the break is at a file boundary the message is `Saldo ei täsmää tiedostojen <a> ja <b> välillä – raporttien väliin jää aukko.` (the reports leave a gap); otherwise it is the in-file message above.
 
 So overlapping reports are fine: identical rows count once, and the summary says `N päällekkäistä riviä ohitettu.` A combined file and per-sales-point files can be mixed. A gap is an error, because rows in the gap would be missing from a settlement.

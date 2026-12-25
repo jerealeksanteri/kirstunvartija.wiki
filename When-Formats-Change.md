@@ -89,7 +89,7 @@ Change only what the inspection showed, and write the test first with invented d
 | Change | Code | Tests and fixtures |
 |---|---|---|
 | A renamed or new column | `DEFAULT_BOOKKEEPING` in `bookkeeping/settings.ts`; a new column also needs a field in `OpColumns`/`MpColumns` and a label in `src/texts/fi/settings.ts` and `src/texts/en/settings.ts` | `settings.test.ts` (`has the documented defaults`); `OP_HEADER` or `MP_COLUMNS` in `fixtures.ts`; detection tests in `index.test.ts` |
-| A renamed customer name or phone column | `PERSONAL_COLUMNS` in `report.ts`, so personal data stays out of the de-duplication key | `report.test.ts` (`does not expose customer name or phone`) |
+| A renamed customer name or phone column | `NOT_IN_KEY` in `report.ts`, so personal data stays out of the de-duplication key | `report.test.ts` (`does not expose customer name or phone`) |
 | A renamed row type | `DEFAULT_BOOKKEEPING.types` | `fixtures.ts` writes type names literally (`ledger`), as does `scripts/help-fixtures.ts` (the `Maksu suunniteltu` filter); `report.test.ts` (`maps types from settings`) |
 | A new row type that needs its own handling | `ReportRowType`, `MpTypes`, the defaults, the settings form, `reconcile.ts` (totals and voucher lines). Until then an unknown type is already counted and flagged | `settlements.test.ts`, `reconcile.test.ts` (`always balances the voucher`), `index.test.ts` |
 | A new reference format | `referencePattern` default; keep the `myyntipaikka` group | `mobilePayRef` in `fixtures.ts`; `settings.test.ts` (reference helpers); `statement.test.ts` |
@@ -99,16 +99,17 @@ Change only what the inspection showed, and write the test first with invented d
 
 Then:
 
-1. Keep the old format working if users may still have old files (for example a report downloaded before the change that covers the previous month), unless that makes the rules ambiguous. A column can only have one name today, so supporting both means changing `matchColumns` to accept alternatives.
+1. Keep the old format working if users may still have old files (for example a report downloaded before the change that covers the previous month), unless that makes the rules ambiguous. `matchColumns` accepts a list of names for a column; `reportColumnNames` in `bookkeeping/settings.ts` is the example.
 2. Update the documentation in the same pull request: [File formats](File-Formats), [Settings](Settings) if a default changed, and both user guides (the sections Kirjanpito-osio and The Bookkeeping section, and any message that changed). New or changed messages also go into `MESSAGES` in `src/docs.test.ts` ([Development](Development#user-facing-messages)).
 3. If the screenshots show the changed part, regenerate the help fixtures and retake them ([Testing](Testing#help-fixtures-and-the-guides-screenshots)).
 4. Release a new version, and say in the release notes whether users must reset the Kirjanpito section.
 
 ## Example: the short number column renamed in January 2027
 
-Vipps MobilePay has announced that from 12 January 2027 the column `MSN/MobilePay-lyhytnumero` is called `MSN/Vipps-numero` in Finnish reports ([announcement](https://help.vippsmobilepay.com/fi-FI/articles/report-changes-january-2027)). With the current default, such a report is listed as `Tuntematon tiedosto. … Puuttuvat sarakkeet: MSN/MobilePay-lyhytnumero.`
+Vipps MobilePay announced that in reports downloaded from 12 January 2027 on, the column `MSN/MobilePay-lyhytnumero` is called `MSN/Vipps-numero` ([announcement](https://help.vippsmobilepay.com/fi-FI/articles/report-changes-january-2027)). Version 2.2.1 prepared for it:
 
-- **Immediate fix (settings):** in Asetukset → Kirjanpito → MobilePayn raportti, set `Lyhytnumero` to `MSN/Vipps-numero` and save.
-- **Mixed files:** a January statement needs reports reaching back into December. If some were downloaded before the change, download them all again so they share the new header.
-- **Code:** change `mpColumns.shortNumber` in `DEFAULT_BOOKKEEPING` and `MP_COLUMNS` in `fixtures.ts`, update the defaults test, this wiki and both guides, and tell existing users to update the field or reset the section. Consider accepting both names for a while, as in point 1 above.
-- **Not affected:** the values in `Maksuratkaisu` also change, but the app does not read that column.
+- **Both names are accepted.** `SHORT_NUMBER_NAMES` in `bookkeeping/settings.ts` has the old and the new name in Finnish and in English. The default setting did not change, so nobody had to reset the Kirjanpito section, and a treasurer who had already typed the new name can still read old reports.
+- **Rows are still recognised as the same.** The change also renames values in `Maksuratkaisu`. The app does not read that column, but it was part of the de-duplication key, so overlapping reports from before and after the change would not have joined. `NOT_IN_KEY` in `report.ts` leaves it out.
+- **The voucher attachment** still needs one header: it is not built from an old and a new report ([Different headers](Byte-Exact-Outputs#different-headers)).
+- **Versions before 2.2.1** list such a report as `Tuntematon tiedosto. … Puuttuvat sarakkeet: MSN/MobilePay-lyhytnumero.` There, set `Lyhytnumero` to `MSN/Vipps-numero` in Asetukset → Kirjanpito → MobilePayn raportti, or update the app.
+

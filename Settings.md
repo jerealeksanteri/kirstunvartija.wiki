@@ -66,7 +66,7 @@ The app has no setting for the files' language and does not guess it. A treasure
 | `types.creditNote` | `Credit note` |
 | `types.correction` | `Correction` |
 | `mpColumns.salesPoint` | `Sales unit` |
-| `mpColumns.shortNumber` | `MSN/MobilePay number`; in reports downloaded from 12.1.2027 on, `MSN/Vipps number` (inferred) |
+| `mpColumns.shortNumber` | `MSN/MobilePay number`; in reports downloaded from 12.1.2027 on, `MSN/Vipps number`. The app accepts both when the setting has either |
 | `mpColumns.bookingDate` | `Booking date` |
 | `mpColumns.type` | `Type` |
 | `mpColumns.amount` | `Amount` |

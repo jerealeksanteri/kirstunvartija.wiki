@@ -64,7 +64,7 @@ The report is downloaded from the Vipps MobilePay business portal (Reports). The
 | Finnish column (default setting) | English name | Read by the app |
 |---|---|---|
 | `Myyntipaikka` | Sales unit | Yes: the sales point's name, when Maksulinkit does not have one |
-| `MSN/MobilePay-lyhytnumero` | MSN/MobilePay number | Yes: the [lyhytnumero](Glossary#lyhytnumero) (leading zeros dropped) |
+| `MSN/MobilePay-lyhytnumero` | MSN/MobilePay number | Yes: the [lyhytnumero](Glossary#lyhytnumero) (leading zeros dropped). [Renamed](#the-short-number-column-from-12-january-2027) on 12 January 2027 |
 | `Maa` | Country | No |
 | `Maksuratkaisu` | Payment solution | No |
 | `Aika` | Time | No (`yyyy-mm-dd hh:mm:ss`) |
@@ -130,14 +130,16 @@ Observed facts the calculation relies on (see [Settlements and reconciliation](S
 
 The default Finnish format of the payout reference is `02{short number, 8 digits}001{DD}{MM}{YY}{check digit}`, for example `02000123450010110269` for sales point 12345 paid out on 1 October 2026. Vipps MobilePay documents this format and says the merchant can change it in the business portal (on the sales unit's details page). The statement shows the same number without the leading zero, grouped. The app's default recognition pattern and comparison rules follow this format; see [Recognition rules](Recognition-Rules#settlement-reference).
 
-### Known upcoming change
+### The short number column from 12 January 2027
 
 Vipps MobilePay has announced that **from 12 January 2027** the CSV and Excel settlement reports change in Finland:
 
-- the column `MSN/MobilePay-lyhytnumero` is renamed `MSN/Vipps-numero`;
+- the column `MSN/MobilePay-lyhytnumero` is renamed `MSN/Vipps-numero`, and in English `MSN/MobilePay number` is renamed `MSN/Vipps number`;
 - in `Maksuratkaisu`, "MobilePay-lyhytnumero", "Mukautettu summa" and "Tuotekori" become "Vipps-numero", and "Vipps/Mobilepay and cards" becomes "Vipps and cards".
 
-The app does not read `Maksuratkaisu`, but it needs the short number column. With the current default, a report downloaded after the change is listed as an unknown file whose missing column is `MSN/MobilePay-lyhytnumero`. See [When formats change](When-Formats-Change#example-the-short-number-column-renamed-in-january-2027).
+The day of the download decides the names, not the period that the report covers. Nothing else in the header changes: Vipps MobilePay's example files from before and after the change have the same 21 columns in the same order.
+
+The app accepts both names of the column ([Recognition rules](Recognition-Rules#report-rows)). It does not read `Maksuratkaisu`, and leaves it out of the de-duplication key, so a row is the same row in both downloads.
 
 ## MS Forms registration export
 
@@ -179,7 +181,7 @@ Checked on 17 December 2026; each link was opened and is about the topic named.
 - Vipps MobilePay Developer Docs, [Settlements](https://developer.vippsmobilepay.com/docs/knowledge-base/settlements/): reports in the business portal, the Details sheet's columns (= the CSV), the Finnish settlement reference format and that it can be customised, daily/weekly/monthly payouts, no settlement while the balance is negative, the "Personal information" download option.
 - Vipps MobilePay Developer Docs, [Entry type reference](https://developer.vippsmobilepay.com/docs/APIs/report-api/api-guide/entry-types/) (Report API): the ledger entry types, and that new types can appear without notice.
 - Vipps MobilePay Developer Docs, [Overview of the settlement process](https://developer.vippsmobilepay.com/docs/APIs/report-api/api-guide/settlement-process/): the ledger balance, `payout-scheduled` resetting it to zero, negative balances and top-up invoices.
-- Vipps MobilePay Help Centre, [Muutoksia raportteihin 12. tammikuuta 2027](https://help.vippsmobilepay.com/fi-FI/articles/report-changes-january-2027): the column rename above.
+- Vipps MobilePay Help Centre, [Muutoksia raportteihin 12. tammikuuta 2027](https://help.vippsmobilepay.com/fi-FI/articles/report-changes-january-2027) and the [same page in English](https://help.vippsmobilepay.com/en-FI/articles/report-changes-january-2027), read on 25 December 2026: the column rename above. The Developer Docs page Settlements links to example CSV files from before and after the change.
 - Kitsas documentation, [Kitsaan ohjeet](https://kitsas.fi/docs/), in particular [Tiliotteen kirjaaminen](https://kitsas.fi/docs/kirjaus/tiliote/) and [Vientien tuominen CSV-tiedostosta](https://kitsas.fi/docs/kirjaus/tuonti/).
 - Observed in real exports (no data committed): the OP statement's columns and formats, the Finnish report's column names, `Tyyppi` values, encoding, delimiter, quoting and number format, and the trailing comma in the payer name. These observations are also recorded in the design spec [`2026-12-16-mobilepay-helper-design.md`](https://github.com/jerealeksanteri/kirstunvartija/blob/main/docs/superpowers/specs/2026-12-16-mobilepay-helper-design.md) (section "Lähdetiedostot").
 - Not found: a public OP document describing the online bank's CSV export, and a public Vipps MobilePay page listing the Finnish `Tyyppi` names. Treat both as observations that can change.
